@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Backswing Lab — Sabalenka • Adaptado 12a</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0d1519;
+      --bg-card: #132026;
+      --bg-elevated: #192930;
+      --border: #243942;
+      --text: #eef6f2;
+      --muted: #8fa6b0;
+      --green: #22c55e;
+      --green-light: #4ade80;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --sky: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-base);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Sliders customizados */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #243942;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--green-light);
+      border: 3px solid #0d1519;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--green-light);
+      border: 3px solid #0d1519;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+    }
+    .card-elevated {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+
+    .seg-btn.active {
+      background: var(--green);
+      color: #052e16;
+      font-weight: 800;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.32);
+    }
+    .state-pill.active {
+      background: var(--sky);
+      color: #082f49;
+      font-weight: 800;
+      border-color: var(--sky);
+    }
+    .state-pill.peak-active {
+      background: var(--green);
+      color: #052e16;
+      font-weight: 800;
+      border-color: var(--green-light);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.45);
+    }
+    .chip-btn.active {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--green);
+      color: var(--green-light);
+      font-weight: 700;
+    }
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: radial-gradient(circle at 50% 25%, #192930 0%, #0d1519 100%);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    @media (max-width: 640px) {
+      .canvas-shell { aspect-ratio: 3 / 4; }
+    }
+    .canvas-shell canvas,
+    .canvas-shell video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .canvas-shell video {
+      object-fit: cover;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #192930;
+      border: 1px solid #22c55e;
+      color: #eef6f2;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- Cabeçalho Sticky -->
+  <header class="sticky top-0 z-30 bg-[#0d1519]/95 backdrop-blur border-b border-[#243942]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500 text-[#052e16] flex items-center justify-center shadow-lg shrink-0">
+          <!-- Ícone Bola de Tênis -->
+          <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M5.5 5.5c3.2 2.5 3.2 10.5 0 13"></path>
+            <path d="M18.5 5.5c-3.2 2.5-3.2 10.5 0 13"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none text-[#eef6f2]">Backswing Lab</h1>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/35">
+              Sabalenka • Adaptado 12a
+            </span>
+            <span class="hidden md:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+              Treino técnico 5–10 min • Sem salto
+            </span>
+          </div>
+          <p class="text-[11px] text-[#8fa6b0] mt-0.5">Referência frontal slow-mo (00:18–00:23) • Raquete alta, em pé e atrás do corpo</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="headerAudioBtn" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#192930] hover:bg-[#243942] border border-[#243942] text-emerald-400 transition">
+          Áudio/Voz: ON
+        </button>
+        <button id="btnOpenCalibrate" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#192930] hover:bg-[#243942] border border-[#243942] text-[#eef6f2] transition">
+          Calibrar
+        </button>
+        <button id="btnOpenExport" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-[#052e16] transition">
+          Kotlin JSON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner de Segurança Juvenil -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 mt-3">
+    <div class="rounded-xl bg-[#132026] border border-[#243942] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#8fa6b0]">
+      <span>
+        <strong class="text-amber-400">Segurança 12 anos:</strong> Este perfil adapta sequência e proporções da Sabalenka com <strong class="text-[#eef6f2]">pés no chão (sem salto)</strong>, torção moderada e empunhadura relaxada (firmeza 4/10). Desligue o áudio em jogos valendo.
+      </span>
+      <span id="singleCueTopBadge" class="font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/35">
+        Alta e firme!
+      </span>
+    </div>
+  </div>
+
+  <!-- Layout Principal: 2 Colunas Desktop / Stacked Mobile -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- COLUNA ESQUERDA: Canvas Stage + Modos + Máquina de 5 Estados -->
+    <section class="lg:col-span-7 xl:col-span-8 space-y-3.5">
+
+      <!-- Abas Segmentadas + Perspectiva de Câmera -->
+      <div class="card p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1 bg-[#0d1519] p-1 rounded-xl border border-[#243942] w-full sm:w-auto">
+          <button data-mode="sim" class="seg-btn active flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#eef6f2] transition">
+            Simulador
+          </button>
+          <button data-mode="cam" class="seg-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#eef6f2] transition">
+            Câmera ao vivo
+          </button>
+          <button data-mode="mirror" class="seg-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#eef6f2] transition">
+            Espelho com Atraso
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <div class="flex items-center bg-[#0d1519] p-1 rounded-xl border border-[#243942]">
+            <button id="btnViewFrontal" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-400 text-[#082f49]">Vista Frontal / Diagonal</button>
+            <button id="btnViewLateral" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#8fa6b0]">Lateral / Traseira</button>
+          </div>
+          <label class="flex items-center gap-1.5 text-xs text-[#eef6f2] cursor-pointer select-none px-2">
+            <input id="toggleGhost" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
+            Silhueta Sabalenka
+          </label>
+        </div>
+      </div>
+
+      <!-- Máquina de 5 Estados -->
+      <div class="card p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#8fa6b0]">Máquina de 5 Estados (avaliação dispara no PICO)</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btnPlayPause" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-[#052e16]">Pausar</button>
+            <button id="btnFreezePeak" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-300">Pausar no Pico</button>
+            <div class="flex items-center bg-[#0d1519] p-0.5 rounded-lg border border-[#243942]">
+              <button data-speed="0.25" class="speed-btn px-2 py-1 rounded text-[11px] font-semibold text-[#8fa6b0]">0.25x</button>
+              <button data-speed="0.5" class="speed-btn active px-2 py-1 rounded text-[11px] font-bold bg-[#192930] text-emerald-400">0.5x</button>
+              <button data-speed="1" class="speed-btn px-2 py-1 rounded text-[11px] font-semibold text-[#8fa6b0]">1x</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5 text-center">
+          <button data-state="ESPERA" class="state-pill rounded-xl py-2 px-1 bg-[#0d1519] border border-[#243942] text-[10px] sm:text-xs font-bold text-[#8fa6b0]">1. ESPERA</button>
+          <button data-state="GIRO" class="state-pill rounded-xl py-2 px-1 bg-[#0d1519] border border-[#243942] text-[10px] sm:text-xs font-bold text-[#8fa6b0]">2. GIRO</button>
+          <button data-state="PICO" class="state-pill peak-active rounded-xl py-2 px-1 bg-[#0d1519] border border-[#243942] text-[10px] sm:text-xs font-bold text-[#8fa6b0]">3. PICO</button>
+          <button data-state="QUEDA" class="state-pill rounded-xl py-2 px-1 bg-[#0d1519] border border-[#243942] text-[10px] sm:text-xs font-bold text-[#8fa6b0]">4. QUEDA</button>
+          <button data-state="RECUPERACAO" class="state-pill rounded-xl py-2 px-1 bg-[#0d1519] border border-[#243942] text-[10px] sm:text-xs font-bold text-[#8fa6b0]">5. RECUP.</button>
+        </div>
+      </div>
+
+      <!-- Canvas Stage Principal -->
+      <div class="card p-3 space-y-2.5">
+        <div class="canvas-shell" id="canvasShell">
+          <video id="cameraVideo" playsinline muted class="hidden"></video>
+          <canvas id="mainCanvas"></canvas>
+
+          <!-- Overlay Fallback Câmera -->
+          <div id="camOverlay" class="hidden absolute inset-0 bg-[#0d1519]/92 backdrop-blur-sm flex items-center justify-center p-5 text-center z-10">
+            <div class="max-w-md space-y-3">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center text-xl font-extrabold">!</div>
+              <h3 id="camOverlayTitle" class="text-base font-extrabold text-[#eef6f2]">Câmera indisponível</h3>
+              <p id="camOverlayMsg" class="text-xs text-[#8fa6b0] leading-relaxed"></p>
+              <div class="text-[11px] text-left bg-[#132026] border border-[#243942] rounded-xl p-3 text-[#8fa6b0] space-y-1">
+                <div><strong class="text-emerald-400">Dica de tripé seguro:</strong></div>
+                <div>• Com bola: posicione na <strong>diagonal frontal</strong> protegido atrás do poste da rede ou da grade lateral.</div>
+                <div>• De frente direta: apenas em <em>shadow swings</em> (sem bola).</div>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2 pt-1">
+                <button id="btnRetryCam" class="px-4 py-2 rounded-xl bg-emerald-500 text-[#052e16] text-xs font-extrabold">Tentar novamente</button>
+                <button id="btnBackToSim" class="px-4 py-2 rounded-xl bg-[#192930] border border-[#243942] text-[#eef6f2] text-xs font-semibold">Voltar ao Simulador</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Controles Contextuais (Câmera / Espelho / Salto Pro) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <!-- Controles de Câmera -->
+          <div id="camControls" class="hidden flex flex-wrap items-center gap-2 w-full justify-between">
+            <div class="flex items-center gap-2">
+              <button id="btnStartCam" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-[#052e16] font-extrabold">Iniciar Câmera</button>
+              <button id="btnStopCam" class="px-3.5 py-2 rounded-xl bg-[#192930] border border-[#243942] text-[#eef6f2] font-semibold" disabled>Parar</button>
+              <button id="btnFlipCam" class="px-3 py-2 rounded-xl bg-[#192930] border border-[#243942] text-sky-300 font-semibold">Trocar (Traseira/Frontal)</button>
+            </div>
+            <label class="flex items-center gap-1.5 text-[#eef6f2] cursor-pointer">
+              <input id="toggleFlipX" type="checkbox" class="accent-sky-400 w-4 h-4" />
+              Espelhar horizontal
+            </label>
+          </div>
+
+          <!-- Controles de Espelho com Atraso -->
+          <div id="mirrorControls" class="hidden flex flex-wrap items-center gap-3 w-full justify-between bg-[#0d1519] p-2.5 rounded-xl border border-[#243942]">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="font-bold text-[#eef6f2]">Replay Atrasado</span>
+              <select id="mirrorSourceSelect" class="bg-[#192930] border border-[#243942] rounded-lg px-2 py-1 text-xs font-semibold text-sky-300">
+                <option value="sim">Fonte: Simulador</option>
+                <option value="cam">Fonte: Câmera ao vivo</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2 min-w-[180px]">
+              <span class="text-[#8fa6b0]">Atraso:</span>
+              <input id="mirrorDelaySlider" type="range" min="4" max="6" step="0.5" value="4.5" class="w-24" />
+              <span id="mirrorDelayLabel" class="font-mono font-bold text-emerald-400">4.5s</span>
+            </div>
+          </div>
+
+          <!-- Rodapé do Canvas (Simulador) -->
+          <div id="simFooterControls" class="flex flex-wrap items-center justify-between gap-2 w-full">
+            <label class="flex items-center gap-2 text-[#8fa6b0] cursor-pointer select-none">
+              <input id="toggleProJump" type="checkbox" class="accent-amber-400 w-4 h-4" />
+              <span>Prévia salto pro na recuperação <em class="text-amber-400">(Não copiar aos 12a)</em></span>
+            </label>
+            <span id="mpStatusLabel" class="text-[11px] text-[#8fa6b0]">Proxy 2D ativo • Raquete virtual pontilhada</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Cenários Rápidos (Presets Sabalenka) -->
+      <div class="card p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#8fa6b0]">Cenários Rápidos (1 clique)</span>
+          <span class="text-[11px] text-sky-300 font-semibold">Carrega no Pico</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-preset="ideal" class="preset-btn chip-btn active px-3 py-1.5 rounded-xl border border-[#243942] bg-[#0d1519] text-xs font-semibold">Ideal Sabalenka (12a)</button>
+          <button data-preset="baixa" class="preset-btn chip-btn px-3 py-1.5 rounded-xl border border-[#243942] bg-[#0d1519] text-xs font-semibold">Raquete baixa (caiu)</button>
+          <button data-preset="deitada" class="preset-btn chip-btn px-3 py-1.5 rounded-xl border border-[#243942] bg-[#0d1519] text-xs font-semibold">Raquete deitada (cotovelo alto)</button>
+          <button data-preset="esqRecolhido" class="preset-btn chip-btn px-3 py-1.5 rounded-xl border border-[#243942] bg-[#0d1519] text-xs font-semibold">Braço esquerdo recolhido</button>
+          <button data-preset="semGiro" class="preset-btn chip-btn px-3 py-1.5 rounded-xl border border-[#243942] bg-[#0d1519] text-xs font-semibold">Sem giro / pernas retas</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA DIREITA: Checklist dos 6 Proxies + Sliders + Áudio -->
+    <aside class="lg:col-span-5 xl:col-span-4 space-y-3.5">
+
+      <!-- Banner de Prioridade Única -->
+      <div id="cueBanner" class="card p-3.5 border-emerald-500/40 bg-emerald-500/10 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Pista Única (Prioridade)</div>
+          <div id="cueMainText" class="text-base font-extrabold text-[#eef6f2] mt-0.5">Alta e firme!</div>
+        </div>
+        <div id="cueStatusPill" class="px-3 py-1 rounded-full bg-emerald-500 text-[#052e16] text-xs font-extrabold whitespace-nowrap">
+          ALTA E EM PÉ ✓
+        </div>
+      </div>
+
+      <!-- Checklist Compacto dos 6 Proxies Sabalenka -->
+      <div class="card p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-[#eef6f2]">6 Proxies Sabalenka (12a)</h2>
+          <span class="text-[10px] font-semibold text-[#8fa6b0]">Avaliação ao vivo</span>
+        </div>
+        <div id="checklistGrid" class="grid grid-cols-2 gap-2 text-xs">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Sliders Interativos do Simulador -->
+      <div class="card p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-[#eef6f2]">Ajuste Fino (Simulador)</h2>
+          <label class="flex items-center gap-1.5 text-xs font-bold text-sky-300 cursor-pointer">
+            <input id="toggleHanded" type="checkbox" class="accent-sky-400 w-4 h-4" />
+            <span id="handedLabel">Destra</span>
+          </label>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Altura punho direito (ratio)</span><span id="valWristH" class="font-mono font-bold text-emerald-400">1.00</span></div>
+            <input id="slWristH" type="range" min="0.20" max="1.40" step="0.02" value="1.00" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Inclinação antebraço (em pé)</span><span id="valForearm" class="font-mono font-bold text-emerald-400">25°</span></div>
+            <input id="slForearm" type="range" min="0" max="90" step="1" value="25" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Ângulo cotovelo direito</span><span id="valRightElbow" class="font-mono font-bold text-emerald-400">95°</span></div>
+            <input id="slRightElbow" type="range" min="55" max="145" step="1" value="95" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Profundidade atrás do corpo (Z)</span><span id="valDepthZ" class="font-mono font-bold text-emerald-400">+0.14m</span></div>
+            <input id="slDepthZ" type="range" min="-0.10" max="0.25" step="0.01" value="0.14" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Inclinação braço esquerdo</span><span id="valLeftTilt" class="font-mono font-bold text-emerald-400">+10°</span></div>
+            <input id="slLeftTilt" type="range" min="-40" max="40" step="1" value="10" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Extensão cotovelo esquerdo</span><span id="valLeftElbow" class="font-mono font-bold text-emerald-400">170°</span></div>
+            <input id="slLeftElbow" type="range" min="90" max="180" step="1" value="170" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Separação ombros × quadril (coil)</span><span id="valCoil" class="font-mono font-bold text-emerald-400">28%</span></div>
+            <input id="slCoil" type="range" min="0" max="45" step="1" value="28" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span class="text-[#8fa6b0]">Flexão dos joelhos</span><span id="valKnee" class="font-mono font-bold text-emerald-400">138°</span></div>
+            <input id="slKnee" type="range" min="110" max="175" step="1" value="138" />
+          </div>
+          <label class="flex items-center gap-2 pt-1 text-[#eef6f2] cursor-pointer">
+            <input id="chkWristAboveElbow" type="checkbox" checked class="accent-emerald-500 w-4 h-4" />
+            Punho acima do cotovelo
+          </label>
+        </div>
+      </div>
+
+      <!-- Sistema de Áudio / Voz & Cooldown -->
+      <div class="card p-3.5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-[#eef6f2]">Áudio &amp; Voz (pt-BR)</h2>
+          <button id="btnTestAudio" class="px-2.5 py-1 rounded-lg bg-[#192930] hover:bg-[#243942] border border-[#243942] text-emerald-400 font-bold">Testar áudio</button>
+        </div>
+        <select id="audioModeSelect" class="w-full bg-[#0d1519] border border-[#243942] rounded-xl px-3 py-2 font-semibold text-[#eef6f2]">
+          <option value="POSITIVE_FIRST">Positivo primeiro (padrão)</option>
+          <option value="ALL_ADJUSTMENTS">Todos os ajustes</option>
+          <option value="MUTED">Mudo (Modo Jogo)</option>
+        </select>
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-[#8fa6b0]">Cooldown entre alertas</span>
+            <span id="valCooldown" class="font-mono font-bold text-sky-300">2500ms</span>
+          </div>
+          <input id="slCooldown" type="range" min="1000" max="5000" step="250" value="2500" />
+          <div class="w-full h-1.5 bg-[#0d1519] rounded-full overflow-hidden mt-1.5">
+            <div id="cooldownBar" class="h-full bg-sky-400 transition-all duration-75" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal de Calibração -->
+  <div id="calibrateModal" class="hidden fixed inset-0 z-50 bg-[#0d1519]/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-[#eef6f2]">Calibrar Perfil (localStorage)</h3>
+          <p class="text-xs text-[#8fa6b0]">Salve tolerâncias personalizadas para a sua filha.</p>
+        </div>
+        <button id="btnCloseCalibrate" class="w-8 h-8 rounded-lg bg-[#192930] hover:bg-[#243942] font-bold">✕</button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="btnCaptureCurrent" class="flex-1 px-3 py-2 rounded-xl bg-emerald-500 text-[#052e16] text-xs font-extrabold">Capturar postura atual como referência</button>
+        <button id="btnResetSabalenka" class="px-3 py-2 rounded-xl bg-[#192930] border border-[#243942] text-xs font-semibold">Restaurar Sabalenka (Adaptado 12a)</button>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold uppercase text-[#8fa6b0]">stateThresholds (editável)</label>
+        <textarea id="calJsonEditor" class="w-full h-48 mt-1 bg-[#0d1519] border border-[#243942] rounded-xl p-3 font-mono text-[11px] text-emerald-300 focus:outline-none focus:border-emerald-500"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnSaveCalJson" class="px-4 py-2 rounded-xl bg-sky-400 text-[#082f49] text-xs font-extrabold">Salvar Calibração</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Exportar Kotlin / Android JSON -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-[#0d1519]/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-[#eef6f2]">Exportar Kotlin / Android JSON</h3>
+          <p class="text-xs text-[#8fa6b0]">Pronto para importar no CameraX + MediaPipe Pose Landmarker.</p>
+        </div>
+        <button id="btnCloseExport" class="w-8 h-8 rounded-lg bg-[#192930] hover:bg-[#243942] font-bold">✕</button>
+      </div>
+
+      <pre id="exportJsonPre" class="bg-[#0d1519] border border-[#243942] rounded-xl p-3 font-mono text-[11px] text-emerald-300 overflow-x-auto max-h-60"></pre>
+
+      <details class="card-elevated p-3 text-xs">
+        <summary class="font-bold text-sky-300 cursor-pointer">Ver snippet Kotlin (fórmulas MediaPipe)</summary>
+        <pre class="mt-2 font-mono text-[11px] text-[#eef6f2] overflow-x-auto leading-relaxed">
+// wristHeightRatio (0.0 = quadril, 1.0 = ombro)
+val wristHeightRatio = (hip.y - wrist.y) / (hip.y - shoulder.y).coerceAtLeast(0.05f)
+
+// forearmAngleFromVerticalDeg (0° = em pé)
+val dx = wrist.x - elbow.x
+val dy = elbow.y - wrist.y
+val forearmAngleDeg = Math.toDegrees(atan2(abs(dx).toDouble(), dy.coerceAtLeast(0.001f).toDouble()))
+
+// shoulderVsHipCoil (% redução da largura dos ombros vs espera)
+val shWidth = abs(rShoulder.x - lShoulder.x) / abs(rHip.x - lHip.x).coerceAtLeast(0.05f)
+val coilReductionPct = ((readyShHipRatio - shWidth) / readyShHipRatio) * 100f
+
+// worldLandmarks Z check (punho atrás do ombro direito)
+val wristBehindOffsetM = worldWrist.z - worldRightShoulder.z</pre>
+      </details>
+
+      <div class="flex flex-wrap justify-end gap-2">
+        <button id="btnCopyJson" class="px-4 py-2 rounded-xl bg-[#192930] hover:bg-[#243942] border border-[#243942] text-xs font-bold">Copiar JSON</button>
+        <button id="btnDownloadJson" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] text-xs font-extrabold">Baixar .json</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    /*************************************************************************
+     * BACKSWING LAB — Perfil Sabalenka (Adaptado 12 anos)
+     *************************************************************************/
+    const STORAGE_KEY = 'backswing_lab_sabalenka_youth12_v2';
+
+    const DEFAULT_THRESHOLDS = {
+      unitTurnStart: {
+        requireLeftHandNearRightWrist: true,
+        maxHandsDistanceToShoulderWidth: 0.65
+      },
+      backswingPeak: {
+        rightWristHeightRatio: { ideal: 1.0, min: 0.80, max: 1.20, note: '0.0 = linha do quadril, 1.0 = linha do ombro' },
+        racketUprightProxy: { requireWristAboveElbow: true, maxForearmAngleFromVerticalDeg: 45, idealForearmAngleFromVerticalDeg: 25 },
+        wristBehindBody: { useWorldLandmarksZ: true, requireWristBehindRightShoulderPlane: true, minDepthOffsetMeters: 0.08 },
+        rightElbowDeg: { ideal: 95, min: 75, max: 120 },
+        leftArmParallelBaseline: { minTiltFromHorizontalDeg: -12, maxTiltFromHorizontalDeg: 20, minElbowExtensionDeg: 145 },
+        shoulderVsHipCoil: { minRatioReductionVsReadyPct: 18, targetRatioReductionVsReadyPct: 28 },
+        kneeFlexionDeg: { ideal: 138, min: 125, max: 155 }
+      }
+    };
+
+    const VOICE_PROMPTS = {
+      success: 'Alta e firme!',
+      RAQUETE_ALTA_E_EM_PE: 'Mão alta, cotovelo embaixo',
+      BRACO_ESQUERDO_PARALELO: 'Estende a esquerda',
+      GIRO_OMBROS: 'Gira mais o ombro',
+      BASE_JOELHOS: 'Dobra o joelho'
+    };
+
+    const PRIORITY_ORDER = ['RAQUETE_ALTA_E_EM_PE', 'BRACO_ESQUERDO_PARALELO', 'GIRO_OMBROS', 'BASE_JOELHOS'];
+
+    const PRESETS = {
+      ideal:        { wristH: 1.00, forearmDeg: 25, wristAboveElbow: true,  rightElbowDeg: 95,  depthZ: 0.14, leftTiltDeg: 10,  leftElbowDeg: 170, coilPct: 28, kneeDeg: 138 },
+      baixa:        { wristH: 0.45, forearmDeg: 52, wristAboveElbow: true,  rightElbowDeg: 102, depthZ: 0.08, leftTiltDeg: 8,   leftElbowDeg: 165, coilPct: 26, kneeDeg: 140 },
+      deitada:      { wristH: 0.88, forearmDeg: 72, wristAboveElbow: false, rightElbowDeg: 82,  depthZ: 0.10, leftTiltDeg: 6,   leftElbowDeg: 162, coilPct: 25, kneeDeg: 140 },
+      esqRecolhido: { wristH: 0.98, forearmDeg: 26, wristAboveElbow: true,  rightElbowDeg: 95,  depthZ: 0.13, leftTiltDeg: -32, leftElbowDeg: 108, coilPct: 24, kneeDeg: 140 },
+      semGiro:      { wristH: 0.95, forearmDeg: 30, wristAboveElbow: true,  rightElbowDeg: 98,  depthZ: 0.02, leftTiltDeg: 5,   leftElbowDeg: 155, coilPct: 8,  kneeDeg: 168 }
+    };
+
+    const state = {
+      mode: 'sim', // 'sim' | 'cam' | 'mirror'
+      view: 'frontal', // 'frontal' | 'lateral'
+      handedness: 'RIGHT', // 'RIGHT' | 'LEFT'
+      showGhost: true,
+      showProJump: false,
+      playing: true,
+      speed: 0.5,
+      phase: 'PICO',
+      cycleT: 0.50, // inicia no PICO para ver imediatamente
+      lastEvalPhase: '',
+
+      params: { ...PRESETS.ideal },
+      thresholds: loadThresholds(),
+
+      // Áudio e cooldown
+      audioMode: 'POSITIVE_FIRST', // 'POSITIVE_FIRST' | 'ALL_ADJUSTMENTS' | 'MUTED'
+      cooldownMs: 2500,
+      lastFeedbackTs: 0,
+
+      // Câmera & Espelho
+      facingMode: 'environment',
+      flipX: false,
+      stream: null,
+      poseLandmarker: null,
+      poseLoading: false,
+      mirrorSource: 'sim',
+      mirrorDelaySec: 4.5,
+      mirrorBuffer: [],
+      lastMirrorCap: 0,
+      liveMetrics: null
+    };
+
+    function loadThresholds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS));
+    }
+    function saveThresholds() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.thresholds)); } catch (_) {}
+    }
+
+    const el = {
+      canvasShell: document.getElementById('canvasShell'),
+      mainCanvas: document.getElementById('mainCanvas'),
+      cameraVideo: document.getElementById('cameraVideo'),
+      camOverlay: document.getElementById('camOverlay'),
+      camOverlayTitle: document.getElementById('camOverlayTitle'),
+      camOverlayMsg: document.getElementById('camOverlayMsg'),
+      camControls: document.getElementById('camControls'),
+      mirrorControls: document.getElementById('mirrorControls'),
+      simFooterControls: document.getElementById('simFooterControls'),
+      checklistGrid: document.getElementById('checklistGrid'),
+      cueBanner: document.getElementById('cueBanner'),
+      cueMainText: document.getElementById('cueMainText'),
+      cueStatusPill: document.getElementById('cueStatusPill'),
+      singleCueTopBadge: document.getElementById('singleCueTopBadge'),
+      cooldownBar: document.getElementById('cooldownBar'),
+      mpStatusLabel: document.getElementById('mpStatusLabel'),
+      headerAudioBtn: document.getElementById('headerAudioBtn'),
+      btnStartCam: document.getElementById('btnStartCam'),
+      btnStopCam: document.getElementById('btnStopCam'),
+      btnPlayPause: document.getElementById('btnPlayPause'),
+      calibrateModal: document.getElementById('calibrateModal'),
+      calJsonEditor: document.getElementById('calJsonEditor'),
+      exportModal: document.getElementById('exportModal'),
+      exportJsonPre: document.getElementById('exportJsonPre'),
+      toast: document.getElementById('toast')
+    };
+
+    const ctx = el.mainCanvas.getContext('2d');
+    let audioCtx = null;
+    let lastTs = performance.now();
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add('show');
+      setTimeout(() => el.toast.classList.remove('show'), 2200);
+    }
+
+    /*************************************************************************
+     * ÁUDIO & VOZ (Web Audio + speechSynthesis pt-BR)
+     *************************************************************************/
+    function playChime(isOk) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const freqs = isOk ? [587.33, 880.0] : [293.66, 261.63];
+        freqs.forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = isOk ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + i * 0.09);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(isOk ? 0.14 : 0.09, now + i * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.28);
+        });
+      } catch (_) {}
+    }
+
+    function speakPt(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'pt-BR';
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function maybeTriggerFeedback(ev, force = false) {
+      if (state.audioMode === 'MUTED' && !force) return;
+      const now = performance.now();
+      if (!force && (now - state.lastFeedbackTs) < state.cooldownMs) return;
+
+      const shouldFire = force || ev.allOk || state.audioMode === 'ALL_ADJUSTMENTS';
+      if (!shouldFire) return;
+
+      state.lastFeedbackTs = now;
+      playChime(ev.allOk);
+      speakPt(ev.cueText);
+    }
+
+    /*************************************************************************
+     * AVALIAÇÃO DOS 6 PROXIES SABALENKA
+     *************************************************************************/
+    function evaluateMetrics(m) {
+      const th = state.thresholds.backswingPeak;
+      const highOk = m.wristH >= th.rightWristHeightRatio.min && m.wristH <= th.rightWristHeightRatio.max;
+      const uprightOk = m.forearmDeg <= th.racketUprightProxy.maxForearmAngleFromVerticalDeg && m.wristAboveElbow;
+      const depthOk = m.depthZ >= th.wristBehindBody.minDepthOffsetMeters;
+      const leftOk = m.leftTiltDeg >= th.leftArmParallelBaseline.minTiltFromHorizontalDeg &&
+                     m.leftTiltDeg <= th.leftArmParallelBaseline.maxTiltFromHorizontalDeg &&
+                     m.leftElbowDeg >= th.leftArmParallelBaseline.minElbowExtensionDeg;
+      const coilOk = m.coilPct >= th.shoulderVsHipCoil.minRatioReductionVsReadyPct;
+      const kneeOk = m.kneeDeg >= th.kneeFlexionDeg.min && m.kneeDeg <= th.kneeFlexionDeg.max;
+
+      const failedKeys = [];
+      if (!highOk || !uprightOk || !depthOk) failedKeys.push('RAQUETE_ALTA_E_EM_PE');
+      if (!leftOk) failedKeys.push('BRACO_ESQUERDO_PARALELO');
+      if (!coilOk) failedKeys.push('GIRO_OMBROS');
+      if (!kneeOk) failedKeys.push('BASE_JOELHOS');
+
+      const allOk = failedKeys.length === 0;
+      const topKey = PRIORITY_ORDER.find(k => failedKeys.includes(k));
+      const cueText = allOk ? VOICE_PROMPTS.success : VOICE_PROMPTS[topKey];
+
+      // Selo flutuante "ALTA E EM PÉ"
+      let badgeText = 'ALTA E EM PÉ ✓';
+      let badgeColor = '#22c55e';
+      if (!highOk) { badgeText = 'MÃO BAIXA'; badgeColor = '#ef4444'; }
+      else if (!uprightOk) { badgeText = 'RAQUETE DEITADA'; badgeColor = '#ef4444'; }
+      else if (!depthOk) { badgeText = 'TRAZ ATRÁS'; badgeColor = '#ef4444'; }
+      else if (failedKeys.length === 1) { badgeText = 'QUASE LÁ'; badgeColor = '#f59e0b'; }
+      else if (failedKeys.length > 1) { badgeText = 'AJUSTAR BASE'; badgeColor = '#f59e0b'; }
+
+      return { allOk, highOk, uprightOk, depthOk, leftOk, coilOk, kneeOk, failedKeys, topKey, cueText, badgeText, badgeColor };
+    }
+
+    function renderChecklist(m, ev) {
+      const th = state.thresholds.backswingPeak;
+      const items = [
+        { title: '1. Raquete alta', val: m.wristH.toFixed(2), ref: `${th.rightWristHeightRatio.min.toFixed(2)}–${th.rightWristHeightRatio.max.toFixed(2)}`, ok: ev.highOk },
+        { title: '2. Raquete em pé', val: `${Math.round(m.forearmDeg)}° ${m.wristAboveElbow ? '↑' : '↓'}`, ref: `≤${th.racketUprightProxy.maxForearmAngleFromVerticalDeg}° + ↑`, ok: ev.uprightOk },
+        { title: '3. Atrás corpo (Z)', val: `${m.depthZ >= 0 ? '+' : ''}${m.depthZ.toFixed(2)}m`, ref: `≥${th.wristBehindBody.minDepthOffsetMeters.toFixed(2)}m`, ok: ev.depthOk },
+        { title: '4. Braço esq. paral.', val: `${m.leftTiltDeg >= 0 ? '+' : ''}${Math.round(m.leftTiltDeg)}° / ${Math.round(m.leftElbowDeg)}°`, ref: `${th.leftArmParallelBaseline.minTiltFromHorizontalDeg}°..+${th.leftArmParallelBaseline.maxTiltFromHorizontalDeg}°`, ok: ev.leftOk },
+        { title: '5. Giro ombro×quad.', val: `${Math.round(m.coilPct)}%`, ref: `≥${th.shoulderVsHipCoil.minRatioReductionVsReadyPct}%`, ok: ev.coilOk },
+        { title: '6. Base joelhos', val: `${Math.round(m.kneeDeg)}°`, ref: `${th.kneeFlexionDeg.min}°–${th.kneeFlexionDeg.max}°`, ok: ev.kneeOk }
+      ];
+
+      el.checklistGrid.innerHTML = items.map(it => `
+        <div class="p-2.5 rounded-xl bg-[#0d1519] border ${it.ok ? 'border-emerald-500/40' : 'border-red-500/45'}">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-semibold text-[#eef6f2] truncate">${it.title}</span>
+            <span class="w-2 h-2 rounded-full ${it.ok ? 'bg-emerald-400' : 'bg-red-400'} shrink-0"></span>
+          </div>
+          <div class="font-mono font-extrabold text-sm mt-1 ${it.ok ? 'text-emerald-400' : 'text-red-400'}">${it.val}</div>
+          <div class="text-[10px] text-[#8fa6b0]">Meta: ${it.ref}</div>
+        </div>
+      `).join('');
+
+      el.cueMainText.textContent = ev.cueText;
+      el.cueStatusPill.textContent = ev.badgeText;
+      el.cueStatusPill.style.background = ev.badgeColor;
+      el.cueStatusPill.style.color = ev.badgeColor === '#ef4444' ? '#ffffff' : '#052e16';
+      el.cueBanner.style.borderColor = ev.badgeColor + '88';
+      el.singleCueTopBadge.textContent = ev.cueText;
+      el.singleCueTopBadge.style.color = ev.allOk ? '#4ade80' : '#fca5a5';
+    }
+
+    /*************************************************************************
+     * DESENHO DO ESQUELETO, PROXY DE RAQUETE & INDICADOR "ALTA E EM PÉ"
+     *************************************************************************/
+    function buildSimPose(p, phaseT, isGhost = false) {
+      // Mapeia parâmetros no pico (interpolando conforme fase)
+      const isLeft = state.handedness === 'LEFT';
+      const mirror = isLeft ? -1 : 1;
+      let prep = 1;
+      let drop = 0;
+      let jumpY = 0;
+
+      if (!isGhost) {
+        if (state.phase === 'ESPERA') prep = 0;
+        else if (state.phase === 'GIRO') prep = 0.55;
+        else if (state.phase === 'PICO') prep = 1;
+        else if (state.phase === 'QUEDA') { prep = 1; drop = 0.85; }
+        else if (state.phase === 'RECUPERACAO') {
+          prep = 0; drop = 1.6;
+          if (state.showProJump) jumpY = -0.09;
+        }
+      }
+
+      const cx = 0.50;
+      const kneeBendNorm = Math.max(0, Math.min(1, (175 - p.kneeDeg) / 55));
+      const hipY = 0.55 + kneeBendNorm * 0.08 * prep + jumpY;
+      const shY = 0.30 + kneeBendNorm * 0.08 * prep + jumpY;
+      const torsoH = hipY - shY;
+
+      const isLateral = state.view === 'lateral';
+      const hipW = isLateral ? 0.045 : 0.095;
+      const shBaseW = isLateral ? 0.055 : 0.115;
+      const shW = shBaseW * (1 - (p.coilPct / 100) * prep);
+
+      const hipR = { x: cx - mirror * hipW, y: hipY }; // na vista frontal, dir da atleta fica à esquerda do vídeo ou espelhado
+      const hipL = { x: cx + mirror * hipW, y: hipY };
+      const shR  = { x: cx - mirror * shW, y: shY };
+      const shL  = { x: cx + mirror * shW, y: shY };
+      const head = { x: cx, y: shY - 0.10 };
+
+      const footSpread = isLateral ? 0.08 : 0.16;
+      const kneeR = { x: cx - mirror * (hipW + 0.03), y: 0.72 + kneeBendNorm * 0.03 + jumpY };
+      const kneeL = { x: cx + mirror * (hipW + 0.03), y: 0.72 + kneeBendNorm * 0.03 + jumpY };
+      const ankR  = { x: cx - mirror * footSpread, y: 0.87 + jumpY };
+      const ankL  = { x: cx + mirror * footSpread, y: 0.87 + jumpY };
+
+      // Braço dominante (direito p/ destra)
+      const wrY = hipY - torsoH * (p.wristH * (1 - drop * 0.45));
+      const wrX = shR.x - mirror * (0.11 + (1 - prep) * -0.05) + (drop > 1 ? mirror * 0.25 : 0);
+      const forearmRad = (p.forearmDeg * Math.PI) / 180;
+      const forearmLen = 0.135;
+      const elX = wrX + mirror * Math.sin(forearmRad) * forearmLen;
+      const elY = p.wristAboveElbow
+        ? wrY + Math.cos(forearmRad) * forearmLen
+        : wrY - Math.max(0.01, Math.cos(forearmRad) * forearmLen * 0.45);
+
+      // Braço não dominante (esquerdo p/ destra) paralelo à linha de base
+      const tiltRad = (p.leftTiltDeg * Math.PI) / 180;
+      const extFactor = p.leftElbowDeg / 180;
+      const uLen = 0.13;
+      const fLen = 0.125;
+      const elL = {
+        x: shL.x + mirror * Math.cos(tiltRad) * uLen * (0.75 + 0.25 * extFactor),
+        y: shL.y + Math.sin(tiltRad) * uLen * (1 - drop * 0.3)
+      };
+      const wrL = {
+        x: elL.x + mirror * Math.cos(tiltRad) * fLen * extFactor,
+        y: elL.y + Math.sin(tiltRad) * fLen * extFactor
+      };
+
+      return { head, shR, shL, hipR, hipL, kneeR, kneeL, ankR, ankL, elR: { x: elX, y: elY }, wrR: { x: wrX, y: wrY }, elL, wrL };
+    }
+
+    function drawBackground(w, h) {
+      ctx.fillStyle = '#0d1519';
+      ctx.fillRect(0, 0, w, h);
+
+      // Faixa de quadra
+      const floorY = h * 0.72;
+      ctx.fillStyle = '#132026';
+      ctx.fillRect(0, floorY, w, h - floorY);
+
+      // Linha de base verde horizontal (referência do vídeo Sabalenka)
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = Math.max(3, h * 0.007);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.06, h * 0.89);
+      ctx.lineTo(w * 0.94, h * 0.89);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.75)';
+      ctx.font = `700 ${Math.max(10, Math.round(w * 0.017))}px Inter, sans-serif`;
+      ctx.fillText('LINHA DE BASE', w * 0.07, h * 0.875);
+    }
+
+    function drawSkeletonPose(w, h, pose, metrics, ev, isGhost = false) {
+      const px = pt => ({ x: pt.x * w, y: pt.y * h });
+      const alpha = isGhost ? 0.25 : 1.0;
+      const stroke = (a, b, col, lw = 5) => {
+        const pa = px(a), pb = px(b);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.lineCap = 'round';
+        if (isGhost) ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const bw = Math.max(4, w * 0.008);
+      const colTurn = isGhost ? '#38bdf8' : (ev.coilOk ? '#22c55e' : '#ef4444');
+      const colArmR = isGhost ? '#4ade80' : (ev.highOk && ev.uprightOk && ev.depthOk ? '#22c55e' : '#ef4444');
+      const colArmL = isGhost ? '#4ade80' : (ev.leftOk ? '#22c55e' : '#f59e0b');
+      const colKnee = isGhost ? '#38bdf8' : (ev.kneeOk ? '#22c55e' : '#f59e0b');
+
+      // Tronco / Coil
+      stroke(pose.shR, pose.shL, colTurn, bw * 1.15);
+      stroke(pose.hipR, pose.hipL, '#38bdf8', bw);
+      stroke(pose.shR, pose.hipR, '#64748b', bw * 0.8);
+      stroke(pose.shL, pose.hipL, '#64748b', bw * 0.8);
+
+      // Pernas
+      stroke(pose.hipR, pose.kneeR, colKnee, bw);
+      stroke(pose.kneeR, pose.ankR, colKnee, bw);
+      stroke(pose.hipL, pose.kneeL, colKnee, bw);
+      stroke(pose.kneeL, pose.ankL, colKnee, bw);
+
+      // Braços
+      stroke(pose.shR, pose.elR, colArmR, bw * 1.05);
+      stroke(pose.elR, pose.wrR, colArmR, bw * 1.05);
+      stroke(pose.shL, pose.elL, colArmL, bw * 1.05);
+      stroke(pose.elL, pose.wrL, colArmL, bw * 1.05);
+
+      // Cabeça
+      const ph = px(pose.head);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#0d1519';
+      ctx.strokeStyle = isGhost ? '#4ade80' : '#eef6f2';
+      ctx.lineWidth = Math.max(2, w * 0.004);
+      ctx.beginPath();
+      ctx.arc(ph.x, ph.y, Math.max(12, w * 0.032), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Raquete virtual (Proxy pontilhado)
+      const pw = px(pose.wrR), pe = px(pose.elR);
+      const ang = Math.atan2(pw.y - pe.y, pw.x - pe.x);
+      ctx.save();
+      ctx.globalAlpha = isGhost ? 0.22 : 0.9;
+      ctx.translate(pw.x, pw.y);
+      ctx.rotate(ang);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(w * 0.06, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.10, 0, w * 0.042, w * 0.025, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      if (isGhost) return;
+
+      // 1. Linha de referência verde paralela à linha de base (braço esquerdo)
+      const psL = px(pose.shL);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(psL.x - 10, psL.y);
+      ctx.lineTo(psL.x + (state.handedness === 'RIGHT' ? 1 : -1) * w * 0.26, psL.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Régua vertical de altura do punho (0.0 Quadril → 1.0 Ombro → 1.2)
+      const rulerX = state.handedness === 'RIGHT' ? w * 0.09 : w * 0.91;
+      const yHip = px(pose.hipR).y;
+      const ySh = px(pose.shR).y;
+      const yMax = ySh - (yHip - ySh) * 0.25;
+      ctx.save();
+      ctx.strokeStyle = '#243942';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(rulerX, yHip); ctx.lineTo(rulerX, yMax); ctx.stroke();
+
+      // Faixa verde segura (0.80–1.20)
+      const y08 = yHip - (yHip - ySh) * 0.80;
+      const y12 = yHip - (yHip - ySh) * 1.20;
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(rulerX, y08); ctx.lineTo(rulerX, y12); ctx.stroke();
+
+      // Ponto atual do punho
+      ctx.fillStyle = ev.highOk ? '#4ade80' : '#ef4444';
+      ctx.beginPath(); ctx.arc(rulerX, pw.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eef6f2';
+      ctx.font = `700 ${Math.max(10, Math.round(w * 0.017))}px Inter, sans-serif`;
+      ctx.fillText('1.0', rulerX + (state.handedness === 'RIGHT' ? 10 : -28), ySh + 4);
+      ctx.fillText('0.0', rulerX + (state.handedness === 'RIGHT' ? 10 : -28), yHip + 4);
+      ctx.restore();
+
+      // 3. Selo flutuante "ALTA E EM PÉ"
+      const bx = Math.max(16, Math.min(w - 170, pw.x - 65));
+      const by = Math.max(18, pw.y - 54);
+      ctx.save();
+      ctx.fillStyle = ev.badgeColor;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, 148, 28, 999);
+      ctx.fill();
+      ctx.fillStyle = ev.badgeColor === '#ef4444' ? '#ffffff' : '#052e16';
+      ctx.font = `800 ${Math.max(11, Math.round(w * 0.019))}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(ev.badgeText, bx + 74, by + 18);
+      ctx.restore();
+
+      // 4. Etiqueta discreta do proxy da raquete
+      ctx.save();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = `600 ${Math.max(10, Math.round(w * 0.015))}px Inter, sans-serif`;
+      ctx.fillText('Proxy (raquete não rastreada pela IA)', w * 0.5 - 105, h * 0.055);
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * CÂMERA AO VIVO + MEDIAPIPE POSE LANDMARKER (CDN)
+     *************************************************************************/
+    async function loadMediaPipe() {
+      if (state.poseLandmarker || state.poseLoading) return;
+      state.poseLoading = true;
+      el.mpStatusLabel.textContent = 'Carregando MediaPipe...';
+      try {
+        const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+        const fileset = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+        state.poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+            delegate: 'GPU'
+          },
+          runningMode: 'VIDEO',
+          numPoses: 1
+        });
+        el.mpStatusLabel.textContent = 'MediaPipe ativo no aparelho!';
+      } catch (_) {
+        el.mpStatusLabel.textContent = 'MediaPipe indisponível (offline/sandbox).';
+      } finally {
+        state.poseLoading = false;
+      }
+    }
+
+    function stopCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach(t => t.stop());
+        state.stream = null;
+      }
+      el.cameraVideo.srcObject = null;
+      el.cameraVideo.classList.add('hidden');
+      el.btnStartCam.disabled = false;
+      el.btnStopCam.disabled = true;
+    }
+
+    async function startCamera() {
+      el.camOverlay.classList.add('hidden');
+      stopCamera();
+      if (!navigator.mediaDevices?.getUserMedia) {
+        el.camOverlayTitle.textContent = 'Câmera indisponível';
+        el.camOverlayMsg.textContent = 'Este navegador não liberou acesso à câmera. Abra em HTTPS no Chrome do Android ou use o modo Simulador.';
+        el.camOverlay.classList.remove('hidden');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        state.stream = stream;
+        el.cameraVideo.srcObject = stream;
+        el.cameraVideo.classList.remove('hidden');
+        await el.cameraVideo.play();
+        el.btnStartCam.disabled = true;
+        el.btnStopCam.disabled = false;
+        loadMediaPipe();
+      } catch (_) {
+        el.camOverlayTitle.textContent = 'Permissão de câmera negada';
+        el.camOverlayMsg.textContent = 'Autorize a câmera nas configurações do navegador para usar a análise ao vivo em quadra.';
+        el.camOverlay.classList.remove('hidden');
+      }
+    }
+
+    /*************************************************************************
+     * LOOP PRINCIPAL
+     *************************************************************************/
+    function resizeCanvas() {
+      const r = el.canvasShell.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(240, Math.round(r.width * dpr));
+      const h = Math.max(240, Math.round(r.height * dpr));
+      if (el.mainCanvas.width !== w || el.mainCanvas.height !== h) {
+        el.mainCanvas.width = w;
+        el.mainCanvas.height = h;
+      }
+    }
+
+    function setStatePill(ph) {
+      state.phase = ph;
+      document.querySelectorAll('.state-pill').forEach(b => {
+        b.classList.remove('active', 'peak-active');
+        if (b.dataset.state === ph) b.classList.add(ph === 'PICO' ? 'peak-active' : 'active');
+      });
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      resizeCanvas();
+      const w = el.mainCanvas.width, h = el.mainCanvas.height;
+
+      // Barra visual de cooldown
+      const elapsed = now - state.lastFeedbackTs;
+      const pct = state.lastFeedbackTs === 0 ? 100 : Math.min(100, (elapsed / state.cooldownMs) * 100);
+      el.cooldownBar.style.width = `${pct}%`;
+
+      if (state.mode === 'sim' || (state.mode === 'mirror' && state.mirrorSource === 'sim')) {
+        if (state.playing) {
+          state.cycleT = (state.cycleT + dt * 0.28 * state.speed) % 1;
+          const ph = state.cycleT < 0.2 ? 'ESPERA' : state.cycleT < 0.4 ? 'GIRO' : state.cycleT < 0.65 ? 'PICO' : state.cycleT < 0.82 ? 'QUEDA' : 'RECUPERACAO';
+          setStatePill(ph);
+        }
+        const ev = evaluateMetrics(state.params);
+        if (state.phase === 'PICO' && state.lastEvalPhase !== 'PICO') {
+          maybeTriggerFeedback(ev);
+        }
+        state.lastEvalPhase = state.phase;
+
+        drawBackground(w, h);
+        if (state.showGhost) {
+          drawSkeletonPose(w, h, buildSimPose(PRESETS.ideal, 0.5, true), PRESETS.ideal, ev, true);
+        }
+        drawSkeletonPose(w, h, buildSimPose(state.params, state.cycleT, false), state.params, ev, false);
+        renderChecklist(state.params, ev);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        el.cameraVideo.style.transform = state.flipX ? 'scaleX(-1)' : 'none';
+        const ev = evaluateMetrics(state.params);
+        renderChecklist(state.params, ev);
+      }
+
+      // Espelho com atraso (buffer circular simples)
+      if (state.mode === 'mirror' && now - state.lastMirrorCap > 120) {
+        state.lastMirrorCap = now;
+        try {
+          const off = document.createElement('canvas');
+          off.width = 320;
+          off.height = Math.round(320 * (h / Math.max(1, w)));
+          off.getContext('2d').drawImage(el.mainCanvas, 0, 0, off.width, off.height);
+          state.mirrorBuffer.push({ t: now, c: off });
+          while (state.mirrorBuffer.length && state.mirrorBuffer[0].t < now - 7000) state.mirrorBuffer.shift();
+        } catch (_) {}
+      }
+      if (state.mode === 'mirror') {
+        const frame = state.mirrorBuffer.find(f => f.t >= now - state.mirrorDelaySec * 1000);
+        if (frame) ctx.drawImage(frame.c, 0, 0, w, h);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    /*************************************************************************
+     * EVENTOS DA UI
+     *************************************************************************/
+    function syncSliders() {
+      const p = state.params;
+      document.getElementById('slWristH').value = p.wristH;
+      document.getElementById('valWristH').textContent = p.wristH.toFixed(2);
+      document.getElementById('slForearm').value = p.forearmDeg;
+      document.getElementById('valForearm').textContent = `${p.forearmDeg}°`;
+      document.getElementById('slRightElbow').value = p.rightElbowDeg;
+      document.getElementById('valRightElbow').textContent = `${p.rightElbowDeg}°`;
+      document.getElementById('slDepthZ').value = p.depthZ;
+      document.getElementById('valDepthZ').textContent = `${p.depthZ >= 0 ? '+' : ''}${p.depthZ.toFixed(2)}m`;
+      document.getElementById('slLeftTilt').value = p.leftTiltDeg;
+      document.getElementById('valLeftTilt').textContent = `${p.leftTiltDeg >= 0 ? '+' : ''}${p.leftTiltDeg}°`;
+      document.getElementById('slLeftElbow').value = p.leftElbowDeg;
+      document.getElementById('valLeftElbow').textContent = `${p.leftElbowDeg}°`;
+      document.getElementById('slCoil').value = p.coilPct;
+      document.getElementById('valCoil').textContent = `${p.coilPct}%`;
+      document.getElementById('slKnee').value = p.kneeDeg;
+      document.getElementById('valKnee').textContent = `${p.kneeDeg}°`;
+      document.getElementById('chkWristAboveElbow').checked = p.wristAboveElbow;
+    }
+
+    // Abas de modo
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        el.camControls.classList.toggle('hidden', state.mode !== 'cam');
+        el.mirrorControls.classList.toggle('hidden', state.mode !== 'mirror');
+        el.simFooterControls.classList.toggle('hidden', state.mode !== 'sim');
+        el.camOverlay.classList.add('hidden');
+        if (state.mode === 'sim') stopCamera();
+        if (state.mode === 'cam') el.cameraVideo.classList.remove('hidden');
+      });
+    });
+
+    // Perspectiva
+    document.getElementById('btnViewFrontal').addEventListener('click', () => {
+      state.view = 'frontal';
+      document.getElementById('btnViewFrontal').className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-400 text-[#082f49]';
+      document.getElementById('btnViewLateral').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#8fa6b0]';
+    });
+    document.getElementById('btnViewLateral').addEventListener('click', () => {
+      state.view = 'lateral';
+      document.getElementById('btnViewLateral').className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-400 text-[#082f49]';
+      document.getElementById('btnViewFrontal').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#8fa6b0]';
+    });
+
+    document.getElementById('toggleGhost').addEventListener('change', e => state.showGhost = e.target.checked);
+    document.getElementById('toggleProJump').addEventListener('change', e => state.showProJump = e.target.checked);
+    document.getElementById('toggleFlipX').addEventListener('change', e => state.flipX = e.target.checked);
+    document.getElementById('mirrorSourceSelect').addEventListener('change', e => state.mirrorSource = e.target.value);
+    document.getElementById('mirrorDelaySlider').addEventListener('input', e => {
+      state.mirrorDelaySec = parseFloat(e.target.value);
+      document.getElementById('mirrorDelayLabel').textContent = `${state.mirrorDelaySec.toFixed(1)}s`;
+    });
+
+    // Play / Pause / Congelar no Pico
+    el.btnPlayPause.addEventListener('click', () => {
+      state.playing = !state.playing;
+      el.btnPlayPause.textContent = state.playing ? 'Pausar' : 'Play';
+    });
+    document.getElementById('btnFreezePeak').addEventListener('click', () => {
+      state.playing = false;
+      state.cycleT = 0.50;
+      setStatePill('PICO');
+      el.btnPlayPause.textContent = 'Play';
+    });
+    document.querySelectorAll('.state-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.playing = false;
+        el.btnPlayPause.textContent = 'Play';
+        setStatePill(btn.dataset.state);
+      });
+    });
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.speed = parseFloat(btn.dataset.speed);
+        document.querySelectorAll('.speed-btn').forEach(b => b.className = 'speed-btn px-2 py-1 rounded text-[11px] font-semibold text-[#8fa6b0]');
+        btn.className = 'speed-btn active px-2 py-1 rounded text-[11px] font-bold bg-[#192930] text-emerald-400';
+      });
+    });
+
+    // Presets
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.params = { ...PRESETS[btn.dataset.preset] };
+        state.playing = false;
+        el.btnPlayPause.textContent = 'Play';
+        setStatePill('PICO');
+        syncSliders();
+        maybeTriggerFeedback(evaluateMetrics(state.params), true);
+      });
+    });
+
+    // Sliders
+    const bindSlider = (id, key, fmt) => {
+      document.getElementById(id).addEventListener('input', e => {
+        state.params[key] = parseFloat(e.target.value);
+        syncSliders();
+      });
+    };
+    bindSlider('slWristH', 'wristH');
+    bindSlider('slForearm', 'forearmDeg');
+    bindSlider('slRightElbow', 'rightElbowDeg');
+    bindSlider('slDepthZ', 'depthZ');
+    bindSlider('slLeftTilt', 'leftTiltDeg');
+    bindSlider('slLeftElbow', 'leftElbowDeg');
+    bindSlider('slCoil', 'coilPct');
+    bindSlider('slKnee', 'kneeDeg');
+    document.getElementById('chkWristAboveElbow').addEventListener('change', e => state.params.wristAboveElbow = e.target.checked);
+    document.getElementById('toggleHanded').addEventListener('change', e => {
+      state.handedness = e.target.checked ? 'LEFT' : 'RIGHT';
+      document.getElementById('handedLabel').textContent = e.target.checked ? 'Canhota' : 'Destra';
+    });
+
+    // Áudio
+    document.getElementById('audioModeSelect').addEventListener('change', e => {
+      state.audioMode = e.target.value;
+      el.headerAudioBtn.textContent = state.audioMode === 'MUTED' ? 'Áudio: MUDO' : 'Áudio/Voz: ON';
+    });
+    el.headerAudioBtn.addEventListener('click', () => {
+      state.audioMode = state.audioMode === 'MUTED' ? 'POSITIVE_FIRST' : 'MUTED';
+      document.getElementById('audioModeSelect').value = state.audioMode;
+      el.headerAudioBtn.textContent = state.audioMode === 'MUTED' ? 'Áudio: MUDO' : 'Áudio/Voz: ON';
+    });
+    document.getElementById('slCooldown').addEventListener('input', e => {
+      state.cooldownMs = parseInt(e.target.value, 10);
+      document.getElementById('valCooldown').textContent = `${state.cooldownMs}ms`;
+    });
+    document.getElementById('btnTestAudio').addEventListener('click', () => maybeTriggerFeedback(evaluateMetrics(state.params), true));
+
+    // Câmera
+    el.btnStartCam.addEventListener('click', startCamera);
+    el.btnStopCam.addEventListener('click', stopCamera);
+    document.getElementById('btnFlipCam').addEventListener('click', () => {
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      if (state.stream) startCamera();
+    });
+    document.getElementById('btnRetryCam').addEventListener('click', startCamera);
+    document.getElementById('btnBackToSim').addEventListener('click', () => document.querySelector('[data-mode="sim"]').click());
+
+    // Calibração Modal
+    document.getElementById('btnOpenCalibrate').addEventListener('click', () => {
+      el.calJsonEditor.value = JSON.stringify(state.thresholds, null, 2);
+      el.calibrateModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseCalibrate').addEventListener('click', () => el.calibrateModal.classList.add('hidden'));
+    document.getElementById('btnCaptureCurrent').addEventListener('click', () => {
+      const p = state.params;
+      state.thresholds.backswingPeak.rightWristHeightRatio = { ideal: Number(p.wristH.toFixed(2)), min: Number(Math.max(0.4, p.wristH - 0.2).toFixed(2)), max: Number((p.wristH + 0.2).toFixed(2)) };
+      state.thresholds.backswingPeak.racketUprightProxy.idealForearmAngleFromVerticalDeg = Math.round(p.forearmDeg);
+      state.thresholds.backswingPeak.racketUprightProxy.maxForearmAngleFromVerticalDeg = Math.min(60, Math.round(p.forearmDeg + 20));
+      state.thresholds.backswingPeak.kneeFlexionDeg.ideal = Math.round(p.kneeDeg);
+      el.calJsonEditor.value = JSON.stringify(state.thresholds, null, 2);
+      saveThresholds();
+      showToast('Postura atual capturada!');
+    });
+    document.getElementById('btnResetSabalenka').addEventListener('click', () => {
+      state.thresholds = JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS));
+      el.calJsonEditor.value = JSON.stringify(state.thresholds, null, 2);
+      saveThresholds();
+      showToast('Restaurado padrão Sabalenka (12a)!');
+    });
+    document.getElementById('btnSaveCalJson').addEventListener('click', () => {
+      try {
+        state.thresholds = JSON.parse(el.calJsonEditor.value);
+        saveThresholds();
+        el.calibrateModal.classList.add('hidden');
+        showToast('Calibração salva!');
+      } catch (_) {
+        showToast('JSON inválido — verifique a sintaxe.');
+      }
+    });
+
+    // Export Kotlin JSON
+    function buildKotlinExport() {
+      return {
+        profileId: 'sabalenka_forehand_backswing_youth12',
+        referenceSource: 'Aryna Sabalenka slow-mo frontal (00:18-00:23)',
+        handedness: state.handedness,
+        cameraAngle: state.view === 'frontal' ? 'FRONTAL_OR_FRONT_DIAGONAL' : 'LATERAL_OR_REAR',
+        targetPhase: 'BACKSWING_PEAK',
+        youthSafetyNotes: {
+          targetAge: 12,
+          allowJumpAtContact: false,
+          coilToleranceMode: 'MODERATE',
+          focusCue: 'Duas mãos no giro, braço esquerdo paralelo, mão direita alta atrás do ombro'
+        },
+        stateThresholds: state.thresholds,
+        feedbackAudio: {
+          cooldownMs: state.cooldownMs,
+          mode: state.audioMode,
+          singleCuePriority: PRIORITY_ORDER,
+          voicePrompts: VOICE_PROMPTS
+        }
+      };
+    }
+
+    document.getElementById('btnOpenExport').addEventListener('click', () => {
+      el.exportJsonPre.textContent = JSON.stringify(buildKotlinExport(), null, 2);
+      el.exportModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseExport').addEventListener('click', () => el.exportModal.classList.add('hidden'));
+    document.getElementById('btnCopyJson').addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = el.exportJsonPre.textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('JSON copiado!'); } catch (_) {}
+      document.body.removeChild(ta);
+    });
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const blob = new Blob([el.exportJsonPre.textContent], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sabalenka_forehand_backswing_youth12.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Download iniciado!');
+    });
+
+    // Inicialização
+    window.addEventListener('load', () => {
+      syncSliders();
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
