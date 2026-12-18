@@ -2,97 +2,47 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#070d10" />
-  <title>Backswing Coach • Ao Vivo</title>
+  <title>Backswing Coach • Ao Vivo v2.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #070d10;
-      --surface: #0f1a20;
-      --surface-2: #16242c;
-      --border: #253b46;
-      --text: #f3f9f6;
-      --muted: #93aeb8;
-      --lime: #84cc16;
-      --lime-bright: #a3e635;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #172033;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --coral: #f43f5e;
+      --blue: #3b82f6;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      touch-action: manipulation;
+      overflow-x: hidden;
     }
 
-    /* Fullscreen viewport container */
-    #app {
-      position: relative;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: var(--bg);
-    }
-
-    /* Canvas e vídeo de fundo */
-    #poseCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      z-index: 1;
-    }
-
-    #sourceVideo {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* Flash de borda na tela para leitura a 3 metros */
-    #flashBorder {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 12;
-      border: 0px solid transparent;
-      transition: border-width 0.12s ease, box-shadow 0.12s ease;
-    }
-    #flashBorder.flash-ok {
-      border: 8px solid #22c55e;
-      box-shadow: inset 0 0 42px rgba(34, 197, 94, 0.45);
-    }
-    #flashBorder.flash-err {
-      border: 8px solid #ef4444;
-      box-shadow: inset 0 0 48px rgba(239, 68, 68, 0.55);
-    }
-
-    /* Sliders grossos para polegar na quadra */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
       height: 8px;
       border-radius: 999px;
-      background: #253b46;
+      background: #263248;
       outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
@@ -101,492 +51,464 @@
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: var(--lime-bright);
-      border: 3px solid #070d10;
+      background: #22d3ee;
+      border: 3px solid #0b1120;
       cursor: pointer;
     }
     input[type="range"]::-moz-range-thumb {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: var(--lime-bright);
-      border: 3px solid #070d10;
+      background: #22d3ee;
+      border: 3px solid #0b1120;
       cursor: pointer;
     }
 
-    /* Spinner de carregamento da IA */
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .spinner {
-      width: 44px;
-      height: 44px;
-      border: 4px solid rgba(163, 230, 53, 0.22);
-      border-top-color: #a3e635;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #070d18;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    @media (max-width: 640px) {
+      .canvas-wrap { aspect-ratio: 4 / 4.2; }
+    }
+    #poseCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #sourceVideo {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
     }
 
-    /* Safe-area padding helpers */
-    .safe-top { padding-top: max(10px, env(safe-area-inset-top)); }
+    .touch-btn { min-height: 44px; }
+    .safe-top { padding-top: max(8px, env(safe-area-inset-top)); }
     .safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   </style>
 </head>
-<body>
-  <div id="app">
-    <!-- Vídeo oculto (alimenta o Canvas com crop cover exato) -->
-    <video id="sourceVideo" playsinline muted autoplay></video>
+<body class="min-h-screen safe-bottom">
 
-    <!-- Canvas em tela cheia (vídeo + esqueleto + linhas guia) -->
-    <canvas id="poseCanvas"></canvas>
+  <!-- TOPO -->
+  <header class="sticky top-0 z-30 bg-[#0b1120]/95 backdrop-blur border-b border-[#263248] safe-top">
+    <div class="max-w-3xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-none">
+            Backswing Coach • Ao Vivo
+          </h1>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/40 whitespace-nowrap">
+            v2.0 • Lateral + Unit Turn Gate
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-0.5 truncate">
+          Referência Sabalenka (12a) • Trava Tripla Anti-Backhand
+        </p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="fpsPill" class="px-2 py-1 rounded-lg bg-[#172033] border border-[#263248] text-[10px] font-mono font-bold text-slate-300">
+          -- FPS
+        </span>
+        <span id="modelPill" class="px-2 py-1 rounded-lg bg-[#172033] border border-[#263248] text-[10px] font-bold text-cyan-300">
+          FULL
+        </span>
+      </div>
+    </div>
+  </header>
 
-    <!-- Borda piscante de feedback visual -->
-    <div id="flashBorder"></div>
+  <main class="max-w-3xl mx-auto px-3 py-3 space-y-2.5">
 
-    <!-- ============================================================
-         1. TELA INICIAL LIMPA (SEM DASHBOARD POLUÍDO)
-         ============================================================ -->
-    <section id="startScreen" class="absolute inset-0 z-30 flex flex-col justify-between p-5 sm:p-8 safe-top safe-bottom bg-gradient-to-b from-[#070d10] via-[#0b161b] to-[#070d10]">
-      <!-- Topo minimalista -->
-      <div class="flex items-center gap-3 pt-2">
-        <div class="w-11 h-11 rounded-2xl bg-lime-400 text-[#071504] flex items-center justify-center shadow-lg shadow-lime-500/20 shrink-0">
-          <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M5.5 5.5c3.2 2.5 3.2 10.5 0 13"></path>
-            <path d="M18.5 5.5c-3.2 2.5-3.2 10.5 0 13"></path>
-          </svg>
+    <!-- CANVAS PRINCIPAL -->
+    <div class="canvas-wrap" id="canvasWrap">
+      <video id="sourceVideo" playsinline muted autoplay></video>
+      <canvas id="poseCanvas"></canvas>
+
+      <!-- Pill de Status Superior -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2 pointer-events-none z-10">
+        <div id="statusPill" class="px-3.5 py-2 rounded-full bg-slate-800/90 border border-slate-500/50 text-white text-xs sm:text-sm font-black tracking-wide flex items-center gap-2 shadow-lg backdrop-blur">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span>ESPERA</span>
+        </div>
+
+        <div id="netArrowPill" class="px-3 py-1.5 rounded-full bg-[#0b1120]/85 border border-cyan-400/50 text-cyan-300 text-xs font-black tracking-wider shadow-lg backdrop-blur">
+          REDE →
+        </div>
+      </div>
+
+      <!-- Dica quando câmera está no lado não dominante -->
+      <div id="nonDomSideTip" class="hidden absolute bottom-2.5 left-2.5 right-2.5 z-10 pointer-events-none">
+        <div class="rounded-xl bg-amber-500/95 text-[#1e1300] px-3 py-2 text-[11px] font-bold shadow-lg leading-snug">
+          Dica: filme pelo lado do forehand (direita p/ destra) p/ não esconder a raquete.
+        </div>
+      </div>
+
+      <!-- Overlay de carregamento da IA -->
+      <div id="loadingOverlay" class="hidden absolute inset-0 z-20 bg-[#0b1120]/92 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center gap-3">
+        <div class="w-10 h-10 rounded-full border-4 border-cyan-500/25 border-t-cyan-400 animate-spin"></div>
+        <div id="loadingTitle" class="text-sm font-extrabold text-white">Carregando MediaPipe Pose...</div>
+        <div id="loadingMsg" class="text-xs text-slate-400 max-w-xs">Aguarde alguns segundos na 1ª execução.</div>
+        <button id="btnCloseLoading" class="hidden mt-1 px-4 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">Voltar</button>
+      </div>
+    </div>
+
+    <!-- Barra de Controle do Vídeo da Galeria (quando ativo) -->
+    <div id="galleryBar" class="hidden card p-2.5 flex items-center gap-2 text-xs">
+      <button id="btnGalleryPlay" class="touch-btn px-3 rounded-xl bg-cyan-500 text-[#042f2e] font-black">Pausar</button>
+      <input id="gallerySeek" type="range" min="0" max="100" value="0" class="flex-1" />
+      <span id="galleryTime" class="font-mono font-bold text-slate-200 min-w-[40px] text-right">0:00</span>
+    </div>
+
+    <!-- Barra dos 5 Cenários do Simulador (visível no modo SIMULAR) -->
+    <div id="simBar" class="card p-2.5 space-y-2">
+      <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider px-0.5">
+        <span>Simulador Lateral (5 Cenários)</span>
+        <span class="text-cyan-400">Mesmo classificador da câmera</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <button data-sc="0" class="sc-btn touch-btn flex-1 min-w-[115px] px-2.5 py-2 rounded-xl text-[11px] font-extrabold border bg-emerald-500/20 border-emerald-400 text-emerald-300">1. FH Correto</button>
+        <button data-sc="1" class="sc-btn touch-btn flex-1 min-w-[115px] px-2.5 py-2 rounded-xl text-[11px] font-bold border bg-[#172033] border-[#263248] text-slate-300">2. FH Baixo/Deit.</button>
+        <button data-sc="2" class="sc-btn touch-btn flex-1 min-w-[115px] px-2.5 py-2 rounded-xl text-[11px] font-bold border bg-[#172033] border-[#263248] text-slate-300">3. BH 2 mãos</button>
+        <button data-sc="3" class="sc-btn touch-btn flex-1 min-w-[115px] px-2.5 py-2 rounded-xl text-[11px] font-bold border bg-[#172033] border-[#263248] text-slate-300">4. BH 1 mão</button>
+        <button data-sc="4" class="sc-btn touch-btn flex-1 min-w-[115px] px-2.5 py-2 rounded-xl text-[11px] font-bold border bg-[#172033] border-[#263248] text-slate-300">5. Caminhando</button>
+      </div>
+    </div>
+
+    <!-- MEDIDOR GIRO BH ← 0° → FH -->
+    <div class="card p-3 space-y-2">
+      <div class="flex items-center justify-between text-xs font-extrabold">
+        <span class="text-blue-400">BH ←</span>
+        <span class="text-slate-300">Giro do Tórax: <span id="gaugeDegLabel" class="font-mono text-white text-sm">0°</span></span>
+        <span class="text-amber-400">→ FH</span>
+      </div>
+      <div class="relative w-full h-5 rounded-full overflow-hidden bg-slate-800 border border-[#263248]">
+        <!-- Zona Backhand (-90° a -20°) -->
+        <div class="absolute inset-y-0 left-0 bg-blue-500/45" style="width: 38.9%"></div>
+        <!-- Zona Neutra (-20° a +28°) -->
+        <div id="neutralZoneBar" class="absolute inset-y-0 bg-slate-700/70" style="left: 38.9%; width: 26.6%"></div>
+        <!-- Zona Forehand (+28° a +90°) -->
+        <div id="fhZoneBar" class="absolute inset-y-0 right-0 bg-emerald-500/40" style="width: 34.5%"></div>
+
+        <!-- Marcas de limiar -->
+        <div class="absolute inset-y-0 w-0.5 bg-blue-300" style="left: 38.9%" title="Veto BH (-20°)"></div>
+        <div class="absolute inset-y-0 w-0.5 bg-white/50" style="left: 50%" title="0°"></div>
+        <div id="fhTickMark" class="absolute inset-y-0 w-1 bg-amber-400" style="left: 65.5%" title="Limiar FH"></div>
+
+        <!-- Ponteiro ao vivo -->
+        <div id="gaugeNeedle" class="absolute top-0 bottom-0 w-2 -ml-1 rounded-full bg-white shadow-lg border border-slate-900 transition-all duration-75" style="left: 50%"></div>
+      </div>
+      <div class="flex justify-between text-[10px] font-mono text-slate-400">
+        <span>-90°</span>
+        <span>-20° veto</span>
+        <span>0°</span>
+        <span id="fhTickText">+28° FH</span>
+        <span>+90°</span>
+      </div>
+    </div>
+
+    <!-- 4 TILES DE MÉTRICAS AO VIVO -->
+    <div class="grid grid-cols-4 gap-2 text-center">
+      <div id="tileShoulder" class="card p-2 border-slate-700">
+        <div class="text-[10px] font-bold text-slate-400 uppercase">Ombros</div>
+        <div id="valShoulder" class="font-mono font-black text-sm text-white mt-0.5">0.00</div>
+        <div id="refShoulder" class="text-[9px] text-slate-500">≥0.18</div>
+      </div>
+      <div id="tileHeight" class="card p-2 border-slate-700">
+        <div class="text-[10px] font-bold text-slate-400 uppercase">Altura</div>
+        <div id="valHeight" class="font-mono font-black text-sm text-white mt-0.5">0.00</div>
+        <div id="refHeight" class="text-[9px] text-slate-500">≥0.78</div>
+      </div>
+      <div id="tileUpright" class="card p-2 border-slate-700">
+        <div class="text-[10px] font-bold text-slate-400 uppercase">Em pé</div>
+        <div id="valUpright" class="font-mono font-black text-sm text-white mt-0.5">--°</div>
+        <div id="refUpright" class="text-[9px] text-slate-500">≤48°</div>
+      </div>
+      <div id="tileBehind" class="card p-2 border-slate-700">
+        <div class="text-[10px] font-bold text-slate-400 uppercase">Atrás</div>
+        <div id="valBehind" class="font-mono font-black text-sm text-white mt-0.5">0.00</div>
+        <div id="refBehind" class="text-[9px] text-slate-500">≥0.18</div>
+      </div>
+    </div>
+
+    <!-- TOGGLES COMPACTOS: REDE | MÃO | SOM -->
+    <div class="grid grid-cols-3 gap-2">
+      <div class="card p-1 flex items-center gap-1">
+        <button id="btnNetLeft" class="touch-btn flex-1 rounded-xl text-[11px] font-bold text-slate-400">← Esq</button>
+        <button id="btnNetRight" class="touch-btn flex-1 rounded-xl text-[11px] font-extrabold bg-cyan-500 text-[#042f2e]">Dir →</button>
+      </div>
+      <div class="card p-1 flex items-center gap-1">
+        <button id="btnHandRight" class="touch-btn flex-1 rounded-xl text-[11px] font-extrabold bg-cyan-500 text-[#042f2e]">Destra</button>
+        <button id="btnHandLeft" class="touch-btn flex-1 rounded-xl text-[11px] font-bold text-slate-400">Canhota</button>
+      </div>
+      <button id="btnSoundMode" class="card touch-btn px-2 text-[11px] font-extrabold text-emerald-300 border-emerald-500/35">
+        Pos.+Alerta
+      </button>
+    </div>
+
+    <!-- BARRA PRINCIPAL DE AÇÕES (4 BOTÕES) -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button id="btnStartCam" class="touch-btn px-3 py-3 rounded-2xl bg-emerald-500 active:bg-emerald-400 text-[#022c22] font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20">
+        ATIVAR CÂMERA
+      </button>
+      <label class="touch-btn px-3 py-3 rounded-2xl bg-[#172033] active:bg-[#22304a] border border-[#263248] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center cursor-pointer">
+        VÍDEO
+        <input id="videoFileInput" type="file" accept="video/*" class="hidden" />
+      </label>
+      <button id="btnToggleSim" class="touch-btn px-3 py-3 rounded-2xl bg-cyan-500 active:bg-cyan-400 text-[#042f2e] font-black text-xs sm:text-sm">
+        SIMULAR
+      </button>
+      <button id="btnOpenCal" class="touch-btn px-3 py-3 rounded-2xl bg-[#172033] active:bg-[#22304a] border border-[#263248] text-white font-extrabold text-xs sm:text-sm">
+        CALIBRAR
+      </button>
+    </div>
+
+    <!-- PAINEL DE ÚLTIMOS EVENTOS -->
+    <div class="card p-3 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Últimos Eventos</span>
+        <button id="btnClearLog" class="text-[10px] font-bold text-slate-400 hover:text-white">Limpar</button>
+      </div>
+      <div id="eventLogList" class="space-y-1.5 text-[11px] font-mono text-slate-300">
+        <div class="text-slate-500">Aguardando primeiro movimento...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- GAVETA DE CALIBRAÇÃO (BOTTOM SHEET) -->
+  <div id="calBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end justify-center">
+    <div class="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-[#111827] border-t border-[#263248] p-5 safe-bottom space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-white">Calibração v2.0</h2>
+          <p class="text-xs text-slate-400">Valores salvos localmente neste aparelho</p>
+        </div>
+        <button id="btnCloseCal" class="w-10 h-10 rounded-full bg-[#172033] text-white font-black">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Limiar Giro FH (°)</span><span id="lblFhTurn" class="font-mono font-bold text-cyan-300">28°</span></div>
+          <input id="slFhTurn" type="range" min="18" max="50" step="1" value="28" />
         </div>
         <div>
-          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">Backswing Coach • Ao Vivo</h1>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-lime-400">Referência Sabalenka • Adaptado 12a</span>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Separação 2D ombros mín.</span><span id="lblShRatio" class="font-mono font-bold text-cyan-300">0.18</span></div>
+          <input id="slShRatio" type="range" min="0.08" max="0.40" step="0.01" value="0.18" />
         </div>
-      </div>
-
-      <!-- Centro: 1 linha explicativa + Botão principal gigante -->
-      <div class="my-auto flex flex-col items-center text-center gap-6 max-w-md mx-auto w-full">
-        <p class="text-base sm:text-lg font-medium text-[#d4e4ea] leading-snug">
-          Aponte a câmera para o corpo inteiro. O app avalia o backswing em tempo real e avisa por som se precisar ajustar.
-        </p>
-
-        <button id="btnStartCamera" class="w-full py-5 px-6 rounded-3xl bg-lime-400 active:bg-lime-300 text-[#071704] font-black text-lg tracking-wide shadow-2xl shadow-lime-500/30 flex items-center justify-center gap-3 transition transform active:scale-[0.98]">
-          <svg viewBox="0 0 24 24" class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-            <circle cx="12" cy="13" r="4"></circle>
-          </svg>
-          ATIVAR CÂMERA E MONITORAR
-        </button>
-
-        <label class="w-full py-3.5 px-5 rounded-2xl bg-[#16242c] active:bg-[#1f333e] border border-[#2c4654] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
-          <svg viewBox="0 0 24 24" class="w-5 h-5 text-lime-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polygon points="23 7 16 12 23 17 23 7"></polygon>
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-          </svg>
-          Testar com Vídeo da Galeria
-          <input id="galleryInput" type="file" accept="video/*" class="hidden" />
-        </label>
-      </div>
-
-      <!-- Rodapé discreto -->
-      <div class="flex flex-col items-center gap-2.5 text-center pb-1">
-        <button id="btnQuickSim" class="text-xs font-bold text-lime-400 underline underline-offset-4 py-1.5 px-3">
-          Simulação rápida (testar sons sem câmera)
-        </button>
-        <p class="text-[11px] text-[#8ba5b0]">
-          100% local no seu celular — nenhum vídeo é enviado para servidores.
-        </p>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         2. OVERLAY DE CARREGAMENTO / ERRO GPU
-         ============================================================ -->
-    <div id="loadingOverlay" class="hidden absolute inset-0 z-40 bg-[#070d10]/94 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-4">
-      <div id="loadingSpinner" class="spinner"></div>
-      <h2 id="loadingTitle" class="text-lg font-extrabold text-white">Baixando IA de postura ~6 MB na 1ª vez...</h2>
-      <p id="loadingMsg" class="text-sm text-[#93aeb8] max-w-sm leading-relaxed">
-        Preparando MediaPipe Pose Landmarker (modo GPU rápido).
-      </p>
-      <div id="loadingActions" class="hidden flex flex-col sm:flex-row gap-3 w-full max-w-xs pt-2">
-        <button id="btnUseCPU" class="w-full py-3.5 px-5 rounded-2xl bg-lime-400 text-[#071704] font-black text-sm">
-          Usar modo CPU (compatibilidade)
-        </button>
-        <button id="btnLoadingBack" class="w-full py-3 px-5 rounded-2xl bg-[#16242c] border border-[#2c4654] text-white font-bold text-sm">
-          Voltar
-        </button>
-      </div>
-    </div>
-
-    <!-- ============================================================
-         3. OVERLAY EM TELA CHEIA (MONITORAMENTO AO VIVO)
-         ============================================================ -->
-    <div id="hudOverlay" class="hidden absolute inset-0 z-20 pointer-events-none flex flex-col justify-between">
-
-      <!-- TOPO COMPACTO -->
-      <div class="safe-top px-3 pt-2 flex items-center justify-between gap-2 pointer-events-auto">
-        <div class="flex items-center gap-2 min-w-0">
-          <!-- Pill Enquadramento -->
-          <span id="framingPill" class="px-3 py-1.5 rounded-full text-xs font-black tracking-wide bg-amber-500 text-[#1b1200] shadow-lg whitespace-nowrap">
-            Afaste um pouco
-          </span>
-          <!-- Contador Acertos | Ajustes -->
-          <div class="px-2.5 py-1.5 rounded-full bg-[#070d10]/80 border border-white/15 backdrop-blur text-xs font-extrabold flex items-center gap-2 whitespace-nowrap">
-            <span class="text-emerald-400">✓ <span id="okCount">0</span></span>
-            <span class="text-white/25">|</span>
-            <span class="text-amber-400">⚠ <span id="errCount">0</span></span>
-          </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Confirmação mínima (debounce ms)</span><span id="lblDebounce" class="font-mono font-bold text-cyan-300">130ms</span></div>
+          <input id="slDebounce" type="range" min="60" max="300" step="10" value="130" />
         </div>
-
-        <!-- Botões de ação rápida no topo direito -->
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnSoundMode" class="px-2.5 py-2 rounded-full bg-[#070d10]/80 border border-white/20 text-[11px] font-extrabold text-lime-300 backdrop-blur whitespace-nowrap" aria-label="Modo de som">
-            Bipe+Voz
-          </button>
-          <button id="btnFlipCamera" class="w-10 h-10 rounded-full bg-[#070d10]/80 border border-white/20 text-white flex items-center justify-center backdrop-blur" aria-label="Virar câmera">
-            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M20 10c0-4.4-3.6-8-8-8a8 8 0 0 0-7 4"></path>
-              <polyline points="2 3 5 6 8 3"></polyline>
-              <path d="M4 14c0 4.4 3.6 8 8 8a8 8 0 0 0 7-4"></path>
-              <polyline points="22 21 19 18 16 21"></polyline>
-            </svg>
-          </button>
-          <button id="btnOpenSettings" class="w-10 h-10 rounded-full bg-[#070d10]/80 border border-white/20 text-white flex items-center justify-center backdrop-blur" aria-label="Configurações">
-            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.16.07.33.1.51.1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.26.39-1.51 1z"></path>
-            </svg>
-          </button>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Bloqueio pós-backhand (ms)</span><span id="lblBhBlock" class="font-mono font-bold text-cyan-300">550ms</span></div>
+          <input id="slBhBlock" type="range" min="200" max="1200" step="50" value="550" />
         </div>
-      </div>
-
-      <!-- BASE: FAIXA GIGANTE DE FEEDBACK + BARRA DE CONTROLES + COOLDOWN -->
-      <div class="safe-bottom px-3 pb-2 flex flex-col gap-2.5 pointer-events-auto">
-
-        <!-- Faixa gigante de feedback (legível a 3m por 2s) -->
-        <div id="feedbackBanner" class="hidden mx-auto w-full max-w-md rounded-2xl px-4 py-3 text-center shadow-2xl border-2">
-          <div id="feedbackBannerText" class="text-2xl sm:text-3xl font-black tracking-tight uppercase">ALTA E EM PÉ!</div>
-          <div id="feedbackBannerSub" class="text-xs font-bold opacity-90 mt-0.5"></div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Altura mín. punho (0=quadril, 1=ombro)</span><span id="lblMinH" class="font-mono font-bold text-cyan-300">0.78</span></div>
+          <input id="slMinH" type="range" min="0.55" max="1.05" step="0.01" value="0.78" />
         </div>
-
-        <!-- Controles do vídeo da galeria (só aparece em modo galeria) -->
-        <div id="galleryBar" class="hidden mx-auto w-full max-w-md bg-[#070d10]/85 border border-white/15 backdrop-blur rounded-2xl px-3 py-2 flex items-center gap-2 text-xs">
-          <button id="btnGalleryPlay" class="px-3 py-1.5 rounded-xl bg-lime-400 text-[#071704] font-black">Pausar</button>
-          <input id="gallerySeek" type="range" min="0" max="100" value="0" class="flex-1" />
-          <span id="galleryTime" class="font-mono font-bold text-white/90 min-w-[40px] text-right">0:00</span>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Ângulo máx. "em pé" (°)</span><span id="lblMaxUp" class="font-mono font-bold text-cyan-300">48°</span></div>
+          <input id="slMaxUp" type="range" min="25" max="70" step="1" value="48" />
         </div>
-
-        <!-- Barra inferior discreta -->
-        <div class="bg-[#070d10]/85 border border-white/15 backdrop-blur rounded-2xl p-2 flex flex-col gap-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <button id="btnTestSoundBottom" class="px-3 py-2.5 rounded-xl bg-[#16242c] active:bg-[#223642] text-xs font-bold text-lime-300 border border-white/10">
-              Testar Som
-            </button>
-
-            <!-- 5 bolinhas histórico -->
-            <div id="historyDots" class="flex items-center gap-2" aria-label="Últimos 5 golpes">
-              <span class="w-3.5 h-3.5 rounded-full bg-white/20"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-white/20"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-white/20"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-white/20"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-white/20"></span>
-            </div>
-
-            <button id="btnPauseMonitor" class="px-4 py-2.5 rounded-xl bg-lime-400 active:bg-lime-300 text-xs font-black text-[#071704]">
-              Pausar
-            </button>
-          </div>
-          <!-- Barra fina de cooldown -->
-          <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
-            <div id="cooldownBar" class="h-full bg-lime-400 transition-all duration-75" style="width: 100%"></div>
-          </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Recuo mín. atrás do quadril</span><span id="lblMinBehind" class="font-mono font-bold text-cyan-300">0.18</span></div>
+          <input id="slMinBehind" type="range" min="0.05" max="0.45" step="0.01" value="0.18" />
         </div>
-      </div>
-    </div>
-
-    <!-- ============================================================
-         4. GAVETA DESLIZANTE DE CONFIGURAÇÕES
-         ============================================================ -->
-    <div id="settingsBackdrop" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end justify-center">
-      <div id="settingsSheet" class="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-[#0f1a20] border-t border-[#2c4654] p-5 safe-bottom space-y-5 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-black text-white">Configurações</h2>
-            <p class="text-xs text-[#93aeb8]">Salvo automaticamente neste celular</p>
-          </div>
-          <button id="btnCloseSettings" class="w-10 h-10 rounded-full bg-[#16242c] text-white font-black text-lg">✕</button>
-        </div>
-
-        <!-- Jogadora -->
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase tracking-wider text-[#93aeb8]">Jogadora</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button data-hand="RIGHT" class="hand-btn py-3 rounded-xl font-extrabold text-sm border border-[#2c4654] bg-[#16242c] text-white">Destra</button>
-            <button data-hand="LEFT" class="hand-btn py-3 rounded-xl font-extrabold text-sm border border-[#2c4654] bg-[#16242c] text-white">Canhota</button>
-          </div>
-        </div>
-
-        <!-- Modo de alerta -->
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase tracking-wider text-[#93aeb8]">Modo de alerta</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button data-alert="ERRORS_ONLY" class="alert-btn py-3 px-2 rounded-xl font-bold text-xs border border-[#2c4654] bg-[#16242c] text-white">Só avisar erros (foco)</button>
-            <button data-alert="BOTH" class="alert-btn py-3 px-2 rounded-xl font-bold text-xs border border-[#2c4654] bg-[#16242c] text-white">Avisar acertos e erros</button>
-          </div>
-        </div>
-
-        <!-- Perfil de exigência -->
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase tracking-wider text-[#93aeb8]">Perfil de exigência</label>
-          <div class="grid grid-cols-3 gap-2">
-            <button data-diff="EASY" class="diff-btn py-3 px-1.5 rounded-xl font-bold text-xs border border-[#2c4654] bg-[#16242c] text-white">Fácil (início)</button>
-            <button data-diff="SABALENKA" class="diff-btn py-3 px-1.5 rounded-xl font-bold text-xs border border-[#2c4654] bg-[#16242c] text-white">Sabalenka 12a</button>
-            <button data-diff="STRICT" class="diff-btn py-3 px-1.5 rounded-xl font-bold text-xs border border-[#2c4654] bg-[#16242c] text-white">Exigente</button>
-          </div>
-        </div>
-
-        <!-- Sliders finos -->
-        <div class="space-y-3.5 text-sm">
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-[#d4e4ea] font-semibold">Altura mínima da mão</span>
-              <span id="lblMinHeight" class="font-mono font-bold text-lime-400">0.80</span>
-            </div>
-            <input id="slMinHeight" type="range" min="0.55" max="1.05" step="0.01" value="0.80" />
-          </div>
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-[#d4e4ea] font-semibold">Inclinação máx. do antebraço</span>
-              <span id="lblMaxTilt" class="font-mono font-bold text-lime-400">45°</span>
-            </div>
-            <input id="slMaxTilt" type="range" min="25" max="70" step="1" value="45" />
-          </div>
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-[#d4e4ea] font-semibold">Espera entre alertas (cooldown)</span>
-              <span id="lblCooldown" class="font-mono font-bold text-lime-400">2.5s</span>
-            </div>
-            <input id="slCooldown" type="range" min="1500" max="4500" step="250" value="2500" />
-          </div>
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-[#d4e4ea] font-semibold">Volume dos bipes</span>
-              <span id="lblVolume" class="font-mono font-bold text-lime-400">85%</span>
-            </div>
-            <input id="slVolume" type="range" min="0.1" max="1.0" step="0.05" value="0.85" />
-          </div>
-        </div>
-
-        <!-- Botões de teste de som -->
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btnTestErrSound" class="py-3 rounded-xl bg-red-500/20 border border-red-500/50 text-red-300 font-bold text-xs">
-            Testar Som de Erro
-          </button>
-          <button id="btnTestOkSound" class="py-3 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold text-xs">
-            Testar Som de Acerto
-          </button>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-200 font-semibold">Cooldown de áudio (s)</span><span id="lblCooldown" class="font-mono font-bold text-cyan-300">2.2s</span></div>
+          <input id="slCooldown" type="range" min="1.0" max="5.0" step="0.2" value="2.2" />
         </div>
 
         <!-- Modelo IA -->
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase tracking-wider text-[#93aeb8]">Modelo de IA (MediaPipe)</label>
+        <div class="pt-1 space-y-1.5">
+          <div class="text-slate-200 font-semibold">Modelo IA (MediaPipe)</div>
           <div class="grid grid-cols-2 gap-2">
-            <button data-model="lite" class="model-btn py-3 px-2 rounded-xl font-bold text-xs border border-[#2c4654] bg-[#16242c] text-white">Lite (Rápido)</button>
-            <button data-model="full" class="model-btn py-3 px-2 rounded-xl font-bold text-xs border border-[#2c4654] bg-[#16242c] text-white">Full (Preciso)</button>
+            <button id="btnModelFull" class="touch-btn rounded-xl font-extrabold text-xs border bg-cyan-500 text-[#042f2e] border-cyan-300">Full (melhor 3D lateral)</button>
+            <button id="btnModelLite" class="touch-btn rounded-xl font-bold text-xs border bg-[#172033] text-slate-300 border-[#263248]">Lite (mais rápido)</button>
           </div>
         </div>
 
-        <!-- Ações de sessão -->
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="btnResetCounters" class="py-3 rounded-xl bg-[#16242c] border border-[#2c4654] text-amber-300 font-bold text-xs">
-            Zerar Contadores
-          </button>
-          <button id="btnBackHome" class="py-3 rounded-xl bg-[#16242c] border border-[#2c4654] text-white font-bold text-xs">
-            Trocar Vídeo / Início
-          </button>
-        </div>
+        <label class="flex items-center justify-between pt-1 cursor-pointer">
+          <span class="text-slate-200 font-semibold">Espelhar vídeo horizontalmente</span>
+          <input id="chkMirrorVideo" type="checkbox" class="w-5 h-5 accent-cyan-400" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button id="btnTestAudio" class="touch-btn rounded-xl bg-emerald-500/20 border border-emerald-500/45 text-emerald-300 font-extrabold text-xs">Testar Áudio</button>
+        <button id="btnResetCfg" class="touch-btn rounded-xl bg-[#172033] border border-[#263248] text-amber-300 font-extrabold text-xs">Restaurar Sabalenka 12a</button>
       </div>
     </div>
   </div>
 
   <script type="module">
     /*************************************************************************
-     * BACKSWING COACH • AO VIVO
-     * 100% local no navegador — MediaPipe Pose Landmarker (Tasks Vision 1.4.0)
+     * BACKSWING COACH • AO VIVO v2.0 (Lateral + Triple-Lock Unit Turn Gate)
      *************************************************************************/
-    const STORAGE_KEY = 'backswing_coach_live_prefs_v1';
-    const TASKS_VISION_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/+esm';
+    const STORAGE_KEY = 'backswing_coach_v2_lateral_cfg';
+    const TASKS_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0';
     const WASM_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm';
     const MODEL_URLS = {
-      lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
-      full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task'
+      full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task',
+      lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task'
     };
 
-    const DIFF_PRESETS = {
-      EASY:      { minWristHeight: 0.65, maxForearmTilt: 60 },
-      SABALENKA: { minWristHeight: 0.80, maxForearmTilt: 45 },
-      STRICT:    { minWristHeight: 0.90, maxForearmTilt: 32 }
+    const DEFAULT_CFG = {
+      hand: 'destra',         // 'destra' | 'canhota'
+      netDir: 'right',        // 'right' | 'left'
+      soundMode: 'ALL',       // 'ALL' | 'ALERTS' | 'BEEPS' | 'MUTED'
+      model: 'full',          // 'full' | 'lite'
+      mirrorVideo: false,
+      fhTurnMinDeg: 28,
+      fhShoulderMinRatio: 0.18,
+      debounceMs: 130,
+      backhandBlockMs: 550,
+      minWristHeight: 0.78,
+      maxUprightDeg: 48,
+      minBehindRatio: 0.18,
+      cooldownSec: 2.2
     };
 
-    const SOUND_MODES = ['BEEP_VOICE', 'BEEP_ONLY', 'VOICE_ONLY', 'MUTED'];
+    const SOUND_ORDER = ['ALL', 'ALERTS', 'BEEPS', 'MUTED'];
     const SOUND_LABELS = {
-      BEEP_VOICE: 'Bipe+Voz',
-      BEEP_ONLY: 'Só Bipe',
-      VOICE_ONLY: 'Só Voz',
+      ALL: 'Pos.+Alerta',
+      ALERTS: 'Só Alertas',
+      BEEPS: 'Só Bipes',
       MUTED: 'Mudo'
     };
 
-    // Preferências persistidas
-    const defaultPrefs = {
-      handedness: 'RIGHT',
-      alertMode: 'ERRORS_ONLY', // 'ERRORS_ONLY' | 'BOTH'
-      difficulty: 'SABALENKA',
-      minWristHeight: 0.80,
-      maxForearmTilt: 45,
-      cooldownMs: 2500,
-      volume: 0.85,
-      soundMode: 'BEEP_VOICE',
-      modelVariant: 'lite'
-    };
-
-    let prefs = loadPrefs();
-    function loadPrefs() {
+    let cfg = loadCfg();
+    function loadCfg() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return { ...defaultPrefs, ...JSON.parse(raw) };
+        if (raw) return { ...DEFAULT_CFG, ...JSON.parse(raw) };
       } catch (_) {}
-      return { ...defaultPrefs };
+      return { ...DEFAULT_CFG };
     }
-    function savePrefs() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (_) {}
+    function saveCfg() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
     }
 
-    // Estado de execução
-    const runtime = {
-      sourceMode: 'none', // 'none' | 'camera' | 'gallery' | 'sim'
-      facingMode: 'environment',
-      paused: false,
+    const rt = {
+      mode: 'sim',          // 'sim' | 'camera' | 'video'
+      simScenario: 0,       // 0..4
+      simStartTs: performance.now(),
       stream: null,
-      galleryUrl: null,
-      wakeLock: null,
-
-      // MediaPipe
-      visionModule: null,
+      videoUrl: null,
       poseLandmarker: null,
-      delegate: 'GPU',
       lastVideoTime: -1,
-      lastTimestampMs: -1,
-      rafId: null,
+      lastTsMs: -1,
+      fpsFrames: 0,
+      fpsLastTs: performance.now(),
+      currentFps: 0,
 
-      // EMA & Máquina de estados
-      smoothed: null,
-      motionState: 'ESPERA', // 'ESPERA' | 'PREPARACAO'
-      awayFrames: 0,
-      prepStartTs: 0,
-      prevArmAway: 0,
-      peak: null,
-      staticEvaluated: false,
+      // EMA
+      sm2D: null,
+      sm3D: null,
 
-      // Contadores e feedback
-      okCount: 0,
-      errCount: 0,
-      history: [], // últimos 5 booleanos
-      lastAlertTs: 0,
-      bannerUntil: 0,
-      lastFeedbackType: null, // 'ok' | 'err'
+      // Máquina de estados Trava Tripla
+      state: 'ESPERA',      // ESPERA | BACKHAND_BLOQUEADO | FH_UNIT_TURN | FH_OK | FH_CORRIGIR | SWING_AVANCO
+      backhandLockUntil: 0,
+      bhLoggedThisEpisode: false,
+      fhCondStartTs: 0,
+      fhEnteredTs: 0,
+      exitCondStartTs: 0,
+      evaluatedThisSwing: false,
+      prevBehind: 0,
+      prevVelBehind: 0,
+      prevBehindTs: 0,
+      maxBehindSeen: -9,
+      lastCueText: '',
+      lastAudioTs: 0,
+      resultHoldUntil: 0,
+      lastEvalResult: null,
 
-      // Simulação rápida sem câmera
-      simStartTs: 0
+      logs: []
     };
 
-    // Elementos DOM
     const el = {
-      video: document.getElementById('sourceVideo'),
       canvas: document.getElementById('poseCanvas'),
-      flashBorder: document.getElementById('flashBorder'),
-      startScreen: document.getElementById('startScreen'),
+      video: document.getElementById('sourceVideo'),
+      fpsPill: document.getElementById('fpsPill'),
+      modelPill: document.getElementById('modelPill'),
+      statusPill: document.getElementById('statusPill'),
+      netArrowPill: document.getElementById('netArrowPill'),
+      nonDomSideTip: document.getElementById('nonDomSideTip'),
       loadingOverlay: document.getElementById('loadingOverlay'),
-      loadingSpinner: document.getElementById('loadingSpinner'),
       loadingTitle: document.getElementById('loadingTitle'),
       loadingMsg: document.getElementById('loadingMsg'),
-      loadingActions: document.getElementById('loadingActions'),
-      hudOverlay: document.getElementById('hudOverlay'),
-      framingPill: document.getElementById('framingPill'),
-      okCount: document.getElementById('okCount'),
-      errCount: document.getElementById('errCount'),
-      btnSoundMode: document.getElementById('btnSoundMode'),
-      btnFlipCamera: document.getElementById('btnFlipCamera'),
-      feedbackBanner: document.getElementById('feedbackBanner'),
-      feedbackBannerText: document.getElementById('feedbackBannerText'),
-      feedbackBannerSub: document.getElementById('feedbackBannerSub'),
+      btnCloseLoading: document.getElementById('btnCloseLoading'),
       galleryBar: document.getElementById('galleryBar'),
       btnGalleryPlay: document.getElementById('btnGalleryPlay'),
       gallerySeek: document.getElementById('gallerySeek'),
       galleryTime: document.getElementById('galleryTime'),
-      historyDots: document.getElementById('historyDots'),
-      btnPauseMonitor: document.getElementById('btnPauseMonitor'),
-      cooldownBar: document.getElementById('cooldownBar'),
-      settingsBackdrop: document.getElementById('settingsBackdrop')
+      simBar: document.getElementById('simBar'),
+      gaugeDegLabel: document.getElementById('gaugeDegLabel'),
+      gaugeNeedle: document.getElementById('gaugeNeedle'),
+      neutralZoneBar: document.getElementById('neutralZoneBar'),
+      fhZoneBar: document.getElementById('fhZoneBar'),
+      fhTickMark: document.getElementById('fhTickMark'),
+      fhTickText: document.getElementById('fhTickText'),
+      valShoulder: document.getElementById('valShoulder'),
+      valHeight: document.getElementById('valHeight'),
+      valUpright: document.getElementById('valUpright'),
+      valBehind: document.getElementById('valBehind'),
+      tileShoulder: document.getElementById('tileShoulder'),
+      tileHeight: document.getElementById('tileHeight'),
+      tileUpright: document.getElementById('tileUpright'),
+      tileBehind: document.getElementById('tileBehind'),
+      refShoulder: document.getElementById('refShoulder'),
+      refHeight: document.getElementById('refHeight'),
+      refUpright: document.getElementById('refUpright'),
+      refBehind: document.getElementById('refBehind'),
+      eventLogList: document.getElementById('eventLogList'),
+      calBackdrop: document.getElementById('calBackdrop')
     };
     const ctx = el.canvas.getContext('2d');
 
     /*************************************************************************
-     * ÁUDIO (WEB AUDIO API + SPEECHSYNTHESIS PT-BR)
+     * ÁUDIO & VOZ (pt-BR)
      *************************************************************************/
     let audioCtx = null;
-    let ptVoice = null;
-
-    function pickPtVoice() {
-      try {
-        if (!('speechSynthesis' in window)) return;
-        const voices = window.speechSynthesis.getVoices();
-        ptVoice = voices.find(v => v.lang?.toLowerCase() === 'pt-br')
-               || voices.find(v => v.lang?.toLowerCase().startsWith('pt'))
-               || null;
-      } catch (_) {}
-    }
-    if ('speechSynthesis' in window) {
-      pickPtVoice();
-      window.speechSynthesis.onvoiceschanged = pickPtVoice;
-    }
-
     function unlockAudio() {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        // Aquecer síntese de voz no Android Chrome
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const warmup = new SpeechSynthesisUtterance('');
-          warmup.volume = 0;
-          window.speechSynthesis.speak(warmup);
-        }
       } catch (_) {}
     }
 
-    function playTone(freq, startOffset, duration, type = 'sine', volScale = 1) {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime + startOffset;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      const peakGain = Math.max(0.01, Math.min(1, prefs.volume * volScale));
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + duration + 0.02);
-    }
-
-    function playErrorBeep() {
-      // Bipe duplo grave bem audível na quadra aberta
-      playTone(280, 0, 0.14, 'sawtooth', 0.55);
-      playTone(220, 0.17, 0.22, 'sawtooth', 0.65);
-    }
-
-    function playSuccessChime() {
-      playTone(587.33, 0, 0.16, 'sine', 0.45);
-      playTone(880.0, 0.11, 0.24, 'sine', 0.5);
+    function playChime(isOk) {
+      try {
+        unlockAudio();
+        const now = audioCtx.currentTime;
+        const notes = isOk ? [523.25, 659.25] : [440.0, 349.23]; // C5->E5 | A4->F4
+        notes.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.11);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(isOk ? 0.16 : 0.13, now + idx * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.26);
+        });
+      } catch (_) {}
     }
 
     function speakPt(text) {
@@ -595,422 +517,414 @@
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'pt-BR';
-        if (ptVoice) u.voice = ptVoice;
-        u.rate = 1.15;
-        u.volume = Math.max(0.1, Math.min(1, prefs.volume));
+        u.rate = 1.1;
         window.speechSynthesis.speak(u);
       } catch (_) {}
     }
 
-    function triggerAudio(isOk, voiceText, force = false) {
-      if (!force && prefs.soundMode === 'MUTED') return;
-      const mode = force && prefs.soundMode === 'MUTED' ? 'BEEP_VOICE' : prefs.soundMode;
-      const useBeep = mode === 'BEEP_VOICE' || mode === 'BEEP_ONLY';
-      const useVoice = mode === 'BEEP_VOICE' || mode === 'VOICE_ONLY';
-      if (useBeep) {
-        if (isOk) playSuccessChime();
-        else playErrorBeep();
-      }
-      if (useVoice && voiceText) {
+    function emitFeedback(isOk, voiceText, force = false) {
+      if (!force && cfg.soundMode === 'MUTED') return false;
+      const now = performance.now();
+      if (!force && (now - rt.lastAudioTs) < cfg.cooldownSec * 1000) return false;
+      if (!force && isOk && cfg.soundMode === 'ALERTS') return false;
+      rt.lastAudioTs = now;
+      playChime(isOk);
+      if (force || cfg.soundMode !== 'BEEPS') {
         speakPt(voiceText);
       }
+      return true;
     }
 
     /*************************************************************************
-     * WAKE LOCK (MANTER A TELA ACESA NA QUADRA)
+     * LOG DE ÚLTIMOS EVENTOS (MÁX. 6)
      *************************************************************************/
-    async function requestWakeLock() {
-      try {
-        if ('wakeLock' in navigator && !runtime.wakeLock) {
-          runtime.wakeLock = await navigator.wakeLock.request('screen');
-          runtime.wakeLock.addEventListener('release', () => { runtime.wakeLock = null; });
-        }
-      } catch (_) {}
+    function pushLog(msg, colorClass = 'text-slate-300') {
+      const t = new Date();
+      const stamp = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`;
+      rt.logs.unshift({ text: `${stamp} • ${msg}`, colorClass });
+      if (rt.logs.length > 6) rt.logs.pop();
+      el.eventLogList.innerHTML = rt.logs.map(l => `<div class="${l.colorClass} truncate">${l.text}</div>`).join('');
     }
-    function releaseWakeLock() {
-      try {
-        if (runtime.wakeLock) { runtime.wakeLock.release(); runtime.wakeLock = null; }
-      } catch (_) {}
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && runtime.sourceMode !== 'none') requestWakeLock();
+
+    /*************************************************************************
+     * UTILITÁRIOS VETORIAIS 3D E EMA
+     *************************************************************************/
+    const sub3 = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+    const cross3 = (a, b) => ({
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x
     });
+    const norm3 = (v) => {
+      const m = Math.hypot(v.x, v.y, v.z) || 1;
+      return { x: v.x / m, y: v.y / m, z: v.z / m };
+    };
+    const isVis = (p) => p && (typeof p.visibility === 'number' ? p.visibility >= 0.55 : true);
 
-    /*************************************************************************
-     * MEDIAPIPE POSE LANDMARKER (COM FALLBACK GPU -> CPU EXPLÍCITO)
-     *************************************************************************/
-    async function loadPoseLandmarker(delegate = 'GPU') {
-      el.loadingOverlay.classList.remove('hidden');
-      el.loadingSpinner.classList.remove('hidden');
-      el.loadingActions.classList.add('hidden');
-      el.loadingTitle.textContent = prefs.modelVariant === 'full'
-        ? 'Baixando IA de postura (Full)...'
-        : 'Baixando IA de postura ~6 MB na 1ª vez...';
-      el.loadingMsg.textContent = `Inicializando MediaPipe Pose Landmarker (modo ${delegate})...`;
-
-      try {
-        if (!runtime.visionModule) {
-          runtime.visionModule = await import(TASKS_VISION_CDN);
-        }
-        const { FilesetResolver, PoseLandmarker } = runtime.visionModule;
-        const fileset = await FilesetResolver.forVisionTasks(WASM_CDN);
-
-        if (runtime.poseLandmarker) {
-          try { runtime.poseLandmarker.close(); } catch (_) {}
-          runtime.poseLandmarker = null;
-        }
-
-        runtime.poseLandmarker = await PoseLandmarker.createFromOptions(fileset, {
-          baseOptions: {
-            modelAssetPath: MODEL_URLS[prefs.modelVariant] || MODEL_URLS.lite,
-            delegate
-          },
-          runningMode: 'VIDEO',
-          numPoses: 1,
-          minPoseDetectionConfidence: 0.5,
-          minPosePresenceConfidence: 0.5,
-          minTrackingConfidence: 0.5
-        });
-
-        runtime.delegate = delegate;
-        runtime.lastVideoTime = -1;
-        runtime.lastTimestampMs = -1;
-        el.loadingOverlay.classList.add('hidden');
-        return true;
-      } catch (err) {
-        console.error('Erro ao inicializar MediaPipe:', err);
-        el.loadingSpinner.classList.add('hidden');
-        el.loadingTitle.textContent = delegate === 'GPU'
-          ? 'GPU não compatível neste aparelho'
-          : 'Erro ao carregar a IA de postura';
-        el.loadingMsg.textContent = delegate === 'GPU'
-          ? 'O navegador não conseguiu iniciar a aceleração GPU. Toque abaixo para usar o modo CPU (compatibilidade).'
-          : 'Verifique sua conexão com a internet para baixar o modelo na 1ª vez e tente novamente.';
-        el.loadingActions.classList.remove('hidden');
-        document.getElementById('btnUseCPU').classList.toggle('hidden', delegate !== 'GPU');
-        return false;
+    function emaSmooth(prev, raw, alpha = 0.45) {
+      if (!prev || prev.length !== raw.length) {
+        return raw.map(p => ({ x: p.x, y: p.y, z: p.z || 0, visibility: p.visibility }));
       }
-    }
-
-    /*************************************************************************
-     * UTILITÁRIOS DE VISIBILIDADE, EMA E GEOMETRIA
-     *************************************************************************/
-    const isVis = (p) => p && (typeof p.visibility === 'number' ? p.visibility >= 0.45 : true);
-
-    function smoothLandmarks(raw) {
-      const alpha = 0.35;
-      if (!runtime.smoothed || runtime.smoothed.length !== raw.length) {
-        runtime.smoothed = raw.map(p => ({ x: p.x, y: p.y, z: p.z || 0, visibility: p.visibility }));
-        return runtime.smoothed;
-      }
-      for (let i = 0; i < raw.length; i++) {
-        const s = runtime.smoothed[i];
-        const r = raw[i];
-        s.x = s.x + alpha * (r.x - s.x);
-        s.y = s.y + alpha * (r.y - s.y);
-        s.z = s.z + alpha * ((r.z || 0) - s.z);
-        s.visibility = r.visibility;
-      }
-      return runtime.smoothed;
-    }
-
-    function angleBetween3(a, b, c) {
-      const v1x = a.x - b.x, v1y = a.y - b.y;
-      const v2x = c.x - b.x, v2y = c.y - b.y;
-      const dot = v1x * v2x + v1y * v2y;
-      const m1 = Math.hypot(v1x, v1y);
-      const m2 = Math.hypot(v2x, v2y);
-      if (m1 < 1e-4 || m2 < 1e-4) return 180;
-      const cosA = Math.max(-1, Math.min(1, dot / (m1 * m2)));
-      return (Math.acos(cosA) * 180) / Math.PI;
+      return raw.map((r, i) => ({
+        x: prev[i].x + alpha * (r.x - prev[i].x),
+        y: prev[i].y + alpha * (r.y - prev[i].y),
+        z: prev[i].z + alpha * ((r.z || 0) - prev[i].z),
+        visibility: r.visibility
+      }));
     }
 
     function getIndices() {
-      // Destra: direito (12,14,16,24,26,28) | livre esquerdo (11,13,15,23,25,27)
-      // Canhota espelha
-      if (prefs.handedness === 'RIGHT') {
+      const isRight = cfg.hand === 'destra';
+      if (isRight) {
         return {
-          domSh: 12, domEl: 14, domWr: 16,
-          freeSh: 11, freeEl: 13, freeWr: 15,
-          rHip: 24, lHip: 23, rKnee: 26, lKnee: 25, rAnk: 28, lAnk: 27
+          domSh: 12, domEl: 14, domWr: 16, domHip: 24, domKnee: 26, domAnk: 28,
+          nonSh: 11, nonEl: 13, nonWr: 15, nonHip: 23, nonKnee: 25, nonAnk: 27
         };
       }
       return {
-        domSh: 11, domEl: 13, domWr: 15,
-        freeSh: 12, freeEl: 14, freeWr: 16,
-        rHip: 24, lHip: 23, rKnee: 26, lKnee: 25, rAnk: 28, lAnk: 27
-      };
-    }
-
-    function computeMetrics(lm) {
-      const idx = getIndices();
-      const domSh = lm[idx.domSh], domEl = lm[idx.domEl], domWr = lm[idx.domWr];
-      const freeSh = lm[idx.freeSh], freeEl = lm[idx.freeEl], freeWr = lm[idx.freeWr];
-      const rHip = lm[idx.rHip], lHip = lm[idx.lHip];
-      const rKnee = lm[idx.rKnee], lKnee = lm[idx.lKnee];
-      const rAnk = lm[idx.rAnk], lAnk = lm[idx.lAnk];
-
-      const framed = isVis(domSh) && isVis(freeSh) && isVis(rHip) && isVis(lHip) && isVis(domEl) && isVis(domWr);
-
-      const shMidY = (domSh.y + freeSh.y) / 2;
-      const hipMidY = (rHip.y + lHip.y) / 2;
-      const hipMidX = (rHip.x + lHip.x) / 2;
-      const torsoH = Math.max(0.05, Math.abs(hipMidY - shMidY));
-      const shoulderW = Math.max(0.04, Math.abs(domSh.x - freeSh.x));
-      const hipW = Math.max(0.04, Math.abs(rHip.x - lHip.x));
-
-      // 1) Altura da mão (0 = quadril, 1.0 = ombro)
-      const wristHeightRatio = (hipMidY - domWr.y) / torsoH;
-
-      // 2) Inclinação do antebraço (cotovelo -> punho) vs vertical para cima (0° = em pé, 90° = horizontal, >90° = caído)
-      const vx = domWr.x - domEl.x;
-      const vy = domEl.y - domWr.y; // positivo quando punho está acima do cotovelo
-      const forearmTiltDeg = (Math.atan2(Math.abs(vx), vy) * 180) / Math.PI;
-
-      // 3) Afastamento lateral/traseiro do braço dominante
-      const armAwayNorm = Math.abs(domWr.x - hipMidX) / shoulderW;
-
-      // 4) Ângulo interno do cotovelo do braço livre (se visível)
-      const freeArmVisible = isVis(freeSh) && isVis(freeEl) && isVis(freeWr);
-      const nonDomElbowDeg = freeArmVisible ? angleBetween3(freeSh, freeEl, freeWr) : null;
-
-      // 5) Menor ângulo de joelho visível
-      let kneeDeg = null;
-      const knees = [];
-      if (isVis(rHip) && isVis(rKnee) && isVis(rAnk)) knees.push(angleBetween3(rHip, rKnee, rAnk));
-      if (isVis(lHip) && isVis(lKnee) && isVis(lAnk)) knees.push(angleBetween3(lHip, lKnee, lAnk));
-      if (knees.length) kneeDeg = Math.min(...knees);
-
-      // 6) Compressão de ombro / quadril (giro)
-      const shoulderCompression = shoulderW / hipW;
-
-      return {
-        framed,
-        shMidY,
-        wristHeightRatio,
-        forearmTiltDeg,
-        armAwayNorm,
-        nonDomElbowDeg,
-        kneeDeg,
-        shoulderCompression,
-        domWr,
-        domEl,
-        freeArmVisible
+        domSh: 11, domEl: 13, domWr: 15, domHip: 23, domKnee: 25, domAnk: 27,
+        nonSh: 12, nonEl: 14, nonWr: 16, nonHip: 24, nonKnee: 26, nonAnk: 28
       };
     }
 
     /*************************************************************************
-     * MÁQUINA DE ESTADOS & AVALIAÇÃO NO PICO
+     * CLASSIFICADOR EXATO: TRAVA TRIPLA DE FOREHAND UNIT TURN
      *************************************************************************/
-    function recordAndDisplayFeedback(isOk, headline, subline, voiceText) {
-      const now = performance.now();
-      runtime.lastAlertTs = now;
-      runtime.bannerUntil = now + 2000;
-      runtime.lastFeedbackType = isOk ? 'ok' : 'err';
+    function evaluatePoseFrame(lm2D, lm3D, now) {
+      const isRight = cfg.hand === 'destra';
+      const nX = cfg.netDir === 'right' ? 1 : -1;
+      const idx = getIndices();
 
-      if (isOk) runtime.okCount++;
-      else runtime.errCount++;
+      // Exige visibilidade >= 0.55 nos ombros, quadris, cotovelo dom e punho dom
+      const okVis = isVis(lm2D[11]) && isVis(lm2D[12]) && isVis(lm2D[23]) && isVis(lm2D[24])
+                 && isVis(lm2D[idx.domEl]) && isVis(lm2D[idx.domWr]);
 
-      runtime.history.push(isOk);
-      if (runtime.history.length > 5) runtime.history.shift();
+      if (!okVis) {
+        updateStatusUI('ESPERA', 'ESPERA (fora de foco)');
+        return { okVis: false };
+      }
 
-      el.okCount.textContent = runtime.okCount;
-      el.errCount.textContent = runtime.errCount;
-      renderHistoryDots();
+      const domSh = lm2D[idx.domSh], nonSh = lm2D[idx.nonSh];
+      const domEl = lm2D[idx.domEl], domWr = lm2D[idx.domWr];
+      const rSh = lm2D[12], lSh = lm2D[11], rHip = lm2D[24], lHip = lm2D[23];
+      const midSh = { x: (rSh.x + lSh.x) / 2, y: (rSh.y + lSh.y) / 2 };
+      const midHip = { x: (rHip.x + lHip.x) / 2, y: (rHip.y + lHip.y) / 2 };
+      const torsoHeight2D = Math.max(0.06, Math.hypot(midSh.x - midHip.x, midSh.y - midHip.y));
 
-      // Faixa grande na tela
-      el.feedbackBanner.classList.remove('hidden');
-      if (isOk) {
-        el.feedbackBanner.className = 'mx-auto w-full max-w-md rounded-2xl px-4 py-3 text-center shadow-2xl border-2 bg-emerald-500 text-[#052e16] border-emerald-200';
-        el.flashBorder.className = 'flash-ok';
+      // LOCK 1: Ordem 2D dos ombros no eixo da rede
+      const fhShoulderRatio = ((nonSh.x - domSh.x) * nX) / torsoHeight2D;
+
+      // LOCK 2: Normal 3D do tórax (worldLandmarks)
+      const rShW = lm3D[12], lShW = lm3D[11], rHipW = lm3D[24], lHipW = lm3D[23];
+      const midShW = { x: (rShW.x + lShW.x) / 2, y: (rShW.y + lShW.y) / 2, z: (rShW.z + lShW.z) / 2 };
+      const midHipW = { x: (rHipW.x + lHipW.x) / 2, y: (rHipW.y + lHipW.y) / 2, z: (rHipW.z + lHipW.z) / 2 };
+      const upW = norm3(sub3(midShW, midHipW));
+      const lToRW = sub3(rShW, lShW);
+      const chestF = norm3(cross3(upW, lToRW));
+      const expectedChestZSign = (isRight ? -1 : 1) * nX;
+      const fhChestZ = chestF.z * expectedChestZSign;
+      const fhNetX = chestF.x * nX;
+      const fhTurnDeg = Math.atan2(fhChestZ, fhNetX) * (180 / Math.PI);
+      const domWristOnFhSideZ = (lm3D[idx.domWr].z - midHipW.z) * expectedChestZSign;
+
+      // LOCK 3: Veto Anti-Backhand e Altura mínima da mão
+      const wristHeightRatio = (midHip.y - domWr.y) / Math.max(0.04, midHip.y - midSh.y);
+      const uprightAngleDeg = (domWr.y < domEl.y)
+        ? Math.atan2(Math.abs(domWr.x - domEl.x), domEl.y - domWr.y) * (180 / Math.PI)
+        : 180;
+      const behindHipRatio = ((midHip.x - domWr.x) * nX) / torsoHeight2D;
+
+      const nonShW = lm3D[idx.nonSh], nonWrW = lm3D[idx.nonWr];
+      const nonD = sub3(nonWrW, nonShW);
+      const nonArmPitchDeg = Math.abs(Math.atan2(nonD.y, Math.hypot(nonD.x, nonD.z)) * (180 / Math.PI));
+
+      const bhVeto = (fhShoulderRatio < -0.14) || (fhTurnDeg < -20) || (domWristOnFhSideZ < -0.14);
+
+      if (bhVeto) {
+        rt.state = 'BACKHAND_BLOQUEADO';
+        rt.backhandLockUntil = now + cfg.backhandBlockMs;
+        rt.fhCondStartTs = 0;
+        rt.exitCondStartTs = 0;
+        if (!rt.bhLoggedThisEpisode) {
+          rt.bhLoggedThisEpisode = true;
+          pushLog(`Backhand ignorado (${Math.round(fhTurnDeg)}°) • sem som`, 'text-blue-400');
+        }
       } else {
-        el.feedbackBanner.className = 'mx-auto w-full max-w-md rounded-2xl px-4 py-3 text-center shadow-2xl border-2 bg-red-600 text-white border-amber-300';
-        el.flashBorder.className = 'flash-err';
-      }
-      el.feedbackBannerText.textContent = headline;
-      el.feedbackBannerSub.textContent = subline;
+        const fhCond = (now >= rt.backhandLockUntil)
+                    && (fhTurnDeg >= cfg.fhTurnMinDeg)
+                    && (fhShoulderRatio >= cfg.fhShoulderMinRatio)
+                    && (wristHeightRatio >= 0.30)
+                    && (domWristOnFhSideZ >= -0.08);
 
-      setTimeout(() => {
-        el.flashBorder.className = '';
-      }, 420);
+        if (rt.state === 'ESPERA' || rt.state === 'BACKHAND_BLOQUEADO') {
+          if (fhCond) {
+            if (!rt.fhCondStartTs) rt.fhCondStartTs = now;
+            if ((now - rt.fhCondStartTs) >= cfg.debounceMs) {
+              rt.state = 'FH_UNIT_TURN';
+              rt.fhEnteredTs = now;
+              rt.evaluatedThisSwing = false;
+              rt.bhLoggedThisEpisode = false;
+              rt.maxBehindSeen = behindHipRatio;
+              rt.prevBehind = behindHipRatio;
+              rt.prevBehindTs = now;
+              rt.prevVelBehind = 0;
+            }
+          } else {
+            rt.fhCondStartTs = 0;
+            if (now >= rt.backhandLockUntil) {
+              rt.state = 'ESPERA';
+              rt.bhLoggedThisEpisode = false;
+            }
+          }
+        } else if (rt.state === 'FH_UNIT_TURN' || rt.state === 'SWING_AVANCO' || rt.state === 'FH_OK' || rt.state === 'FH_CORRIGIR') {
+          // Velocidade do recuo
+          const dt = Math.max(0.016, (now - rt.prevBehindTs) / 1000);
+          const velBehind = (behindHipRatio - rt.prevBehind) / dt;
+          const prevClimbing = rt.prevVelBehind > 0.12;
+          rt.maxBehindSeen = Math.max(rt.maxBehindSeen, behindHipRatio);
 
-      // Disparar som conforme modo de alerta
-      if (!isOk || prefs.alertMode === 'BOTH') {
-        triggerAudio(isOk, voiceText);
-      }
-    }
+          if (!rt.evaluatedThisSwing && rt.state === 'FH_UNIT_TURN') {
+            const timeInFh = now - rt.fhEnteredTs;
+            if (behindHipRatio >= 0.10 && ((prevClimbing && velBehind <= 0.18) || timeInFh >= 280)) {
+              rt.evaluatedThisSwing = true;
+              const highOk = wristHeightRatio >= cfg.minWristHeight;
+              const uprightOk = (domWr.y < domEl.y) && (uprightAngleDeg <= cfg.maxUprightDeg);
+              const behindOk = behindHipRatio >= cfg.minBehindRatio;
+              const nonArmOk = nonArmPitchDeg <= 35;
 
-    function renderHistoryDots() {
-      const dots = el.historyDots.children;
-      for (let i = 0; i < 5; i++) {
-        const val = runtime.history[i];
-        if (val === undefined) dots[i].className = 'w-3.5 h-3.5 rounded-full bg-white/20';
-        else if (val) dots[i].className = 'w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/60';
-        else dots[i].className = 'w-3.5 h-3.5 rounded-full bg-amber-400 shadow-sm shadow-amber-400/60';
-      }
-    }
+              if (highOk && uprightOk && behindOk) {
+                rt.state = 'FH_OK';
+                rt.lastCueText = 'ALTA E EM PÉ ✓';
+                rt.resultHoldUntil = now + 1500;
+                const played = emitFeedback(true, 'Alta e firme!');
+                pushLog(`FH ok • alt ${wristHeightRatio.toFixed(2)} • ${Math.round(uprightAngleDeg)}° • trás ${behindHipRatio.toFixed(2)}${played ? '' : ' (mudo/cd)'}`, 'text-emerald-400');
+              } else {
+                rt.state = 'FH_CORRIGIR';
+                let cue = 'Mão mais alta';
+                let shortTag = 'Mão baixa';
+                if (!behindOk) { cue = 'Leva mais atrás'; shortTag = 'Pouco atrás'; }
+                else if (!highOk) { cue = 'Mão mais alta'; shortTag = 'Mão baixa'; }
+                else if (!uprightOk) { cue = 'Raquete em pé'; shortTag = 'Deitada'; }
+                else if (!nonArmOk) { cue = isRight ? 'Estende a esquerda' : 'Estende a direita'; shortTag = 'Braço livre'; }
+                rt.lastCueText = shortTag;
+                rt.resultHoldUntil = now + 1600;
+                emitFeedback(false, cue);
+                pushLog(`FH alerta: ${shortTag} (alt ${wristHeightRatio.toFixed(2)} • ${Math.round(uprightAngleDeg)}°)`, 'text-rose-400');
+              }
+            }
+          }
 
-    function evaluatePeak(peak) {
-      const highOk = peak.bestWristHeightRatio >= prefs.minWristHeight;
-      const uprightOk = peak.bestForearmTiltDeg <= prefs.maxForearmTilt;
-      const freeArmBad = peak.bestNonDomElbowDeg !== null && peak.bestNonDomElbowDeg < 135;
+          rt.prevBehind = behindHipRatio;
+          rt.prevVelBehind = velBehind;
+          rt.prevBehindTs = now;
 
-      if (highOk && uprightOk) {
-        if (freeArmBad) {
-          recordAndDisplayFeedback(
-            false,
-            'ESTENDE A ESQUERDA!',
-            `Braço livre ${Math.round(peak.bestNonDomElbowDeg)}° (meta ≥135°)`,
-            'Estende a esquerda!'
-          );
-        } else {
-          recordAndDisplayFeedback(
-            true,
-            'ALTA E EM PÉ!',
-            `Altura ${peak.bestWristHeightRatio.toFixed(2)} • Inclinação ${Math.round(peak.bestForearmTiltDeg)}°`,
-            'Boa! Alta e em pé!'
-          );
+          // Retorno à ESPERA
+          if (fhTurnDeg < 18 || fhShoulderRatio < 0.10) {
+            if (!rt.exitCondStartTs) rt.exitCondStartTs = now;
+            if ((now - rt.exitCondStartTs) >= 150) {
+              rt.state = 'ESPERA';
+              rt.fhCondStartTs = 0;
+              rt.exitCondStartTs = 0;
+              rt.evaluatedThisSwing = false;
+            }
+          } else {
+            rt.exitCondStartTs = 0;
+          }
         }
-      } else if (!highOk) {
-        recordAndDisplayFeedback(
-          false,
-          'SUBA A MÃO!',
-          `Altura ${peak.bestWristHeightRatio.toFixed(2)} (meta ≥${prefs.minWristHeight.toFixed(2)})`,
-          'Mão mais alta!'
-        );
+      }
+
+      // Atualiza medidor e tiles
+      updateGaugeAndTiles({
+        fhTurnDeg, fhShoulderRatio, wristHeightRatio, uprightAngleDeg, behindHipRatio,
+        highOk: wristHeightRatio >= cfg.minWristHeight,
+        uprightOk: (domWr.y < domEl.y) && (uprightAngleDeg <= cfg.maxUprightDeg),
+        behindOk: behindHipRatio >= cfg.minBehindRatio,
+        shoulderOk: fhShoulderRatio >= cfg.fhShoulderMinRatio
+      });
+
+      const showState = (rt.state === 'FH_OK' || rt.state === 'FH_CORRIGIR') && now > rt.resultHoldUntil
+        ? 'FH_UNIT_TURN'
+        : rt.state;
+      updateStatusUI(showState, rt.lastCueText);
+
+      return { okVis: true, fhTurnDeg, fhShoulderRatio, wristHeightRatio, uprightAngleDeg, behindHipRatio, midHip, midSh, idx };
+    }
+
+    function updateGaugeAndTiles(m) {
+      const clamped = Math.max(-90, Math.min(90, m.fhTurnDeg));
+      const pct = ((clamped + 90) / 180) * 100;
+      el.gaugeNeedle.style.left = `${pct}%`;
+      el.gaugeDegLabel.textContent = `${clamped >= 0 ? '+' : ''}${Math.round(clamped)}°`;
+
+      el.valShoulder.textContent = m.fhShoulderRatio.toFixed(2);
+      el.valHeight.textContent = m.wristHeightRatio.toFixed(2);
+      el.valUpright.textContent = m.uprightAngleDeg >= 179 ? '↓' : `${Math.round(m.uprightAngleDeg)}°`;
+      el.valBehind.textContent = m.behindHipRatio.toFixed(2);
+
+      const paintTile = (tile, ok) => {
+        tile.className = `card p-2 border ${ok ? 'border-emerald-500/60 bg-emerald-500/10' : 'border-slate-700'}`;
+      };
+      paintTile(el.tileShoulder, m.shoulderOk);
+      paintTile(el.tileHeight, m.highOk);
+      paintTile(el.tileUpright, m.uprightOk);
+      paintTile(el.tileBehind, m.behindOk);
+    }
+
+    function updateStatusUI(st, cue) {
+      const p = el.statusPill;
+      if (st === 'BACKHAND_BLOQUEADO') {
+        p.className = 'px-3.5 py-2 rounded-full bg-blue-600/95 border border-blue-300 text-white text-xs sm:text-sm font-black tracking-wide flex items-center gap-2 shadow-lg';
+        p.innerHTML = '<span>🛡️</span><span>BACKHAND IGNORADO</span>';
+      } else if (st === 'FH_UNIT_TURN') {
+        p.className = 'px-3.5 py-2 rounded-full bg-amber-500/95 border border-amber-200 text-[#1e1300] text-xs sm:text-sm font-black tracking-wide flex items-center gap-2 shadow-lg';
+        p.innerHTML = '<span>↻</span><span>GIRO FOREHAND</span>';
+      } else if (st === 'FH_OK') {
+        p.className = 'px-3.5 py-2 rounded-full bg-emerald-500/95 border border-emerald-200 text-[#022c22] text-xs sm:text-sm font-black tracking-wide flex items-center gap-2 shadow-lg';
+        p.innerHTML = '<span>✓</span><span>FH • ALTA E EM PÉ</span>';
+      } else if (st === 'FH_CORRIGIR') {
+        p.className = 'px-3.5 py-2 rounded-full bg-rose-600/95 border border-rose-200 text-white text-xs sm:text-sm font-black tracking-wide flex items-center gap-2 shadow-lg';
+        p.innerHTML = `<span>⚠</span><span>FH • ${cue || 'CORRIGIR'}</span>`;
       } else {
-        recordAndDisplayFeedback(
-          false,
-          'ANTEBRAÇO EM PÉ!',
-          `Inclinação ${Math.round(peak.bestForearmTiltDeg)}° (meta ≤${prefs.maxForearmTilt}°)`,
-          'Antebraço em pé!'
-        );
+        p.className = 'px-3.5 py-2 rounded-full bg-slate-800/90 border border-slate-500/50 text-white text-xs sm:text-sm font-black tracking-wide flex items-center gap-2 shadow-lg';
+        p.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span>ESPERA</span>';
       }
-    }
-
-    function stepStateMachine(m, now) {
-      if (!m.framed) {
-        runtime.awayFrames = 0;
-        return;
-      }
-
-      const inCooldown = (now - runtime.lastAlertTs) < prefs.cooldownMs;
-
-      if (runtime.motionState === 'ESPERA') {
-        if (m.armAwayNorm > 0.78 || (m.wristHeightRatio >= prefs.minWristHeight - 0.1 && m.armAwayNorm > 0.65)) {
-          runtime.awayFrames++;
-          if (runtime.awayFrames >= 3) {
-            runtime.motionState = 'PREPARACAO';
-            runtime.prepStartTs = now;
-            runtime.staticEvaluated = false;
-            runtime.peak = {
-              maxArmAway: m.armAwayNorm,
-              bestWristHeightRatio: m.wristHeightRatio,
-              bestForearmTiltDeg: m.forearmTiltDeg,
-              bestNonDomElbowDeg: m.nonDomElbowDeg,
-              minKneeDeg: m.kneeDeg
-            };
-          }
-        } else {
-          runtime.awayFrames = 0;
-        }
-      } else if (runtime.motionState === 'PREPARACAO') {
-        // Atualiza melhor pico registrado durante a preparação
-        const p = runtime.peak;
-        p.maxArmAway = Math.max(p.maxArmAway, m.armAwayNorm);
-        if (m.wristHeightRatio > p.bestWristHeightRatio) p.bestWristHeightRatio = m.wristHeightRatio;
-        if (m.forearmTiltDeg < p.bestForearmTiltDeg) p.bestForearmTiltDeg = m.forearmTiltDeg;
-        if (m.nonDomElbowDeg !== null) {
-          p.bestNonDomElbowDeg = p.bestNonDomElbowDeg === null
-            ? m.nonDomElbowDeg
-            : Math.max(p.bestNonDomElbowDeg, m.nonDomElbowDeg);
-        }
-        if (m.kneeDeg !== null) {
-          p.minKneeDeg = p.minKneeDeg === null ? m.kneeDeg : Math.min(p.minKneeDeg, m.kneeDeg);
-        }
-
-        const returningForward = m.armAwayNorm < p.maxArmAway * 0.80 && m.armAwayNorm < runtime.prevArmAway;
-        const heldStatic = !runtime.staticEvaluated && (now - runtime.prepStartTs) >= 650;
-
-        if ((returningForward || heldStatic) && !inCooldown) {
-          evaluatePeak(p);
-          if (heldStatic) runtime.staticEvaluated = true;
-          if (returningForward) {
-            runtime.motionState = 'ESPERA';
-            runtime.awayFrames = 0;
-          }
-        }
-
-        if (m.armAwayNorm < 0.72) {
-          runtime.motionState = 'ESPERA';
-          runtime.awayFrames = 0;
-        }
-      }
-
-      runtime.prevArmAway = m.armAwayNorm;
     }
 
     /*************************************************************************
-     * DESENHO COM CROP "COVER" ALINHADO 100% AO VÍDEO
+     * SIMULADOR LATERAL MATEMATICAMENTE CONSISTENTE (2D + 3D worldLandmarks)
      *************************************************************************/
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(300, Math.round(window.innerWidth * dpr));
-      const h = Math.max(300, Math.round(window.innerHeight * dpr));
-      if (el.canvas.width !== w || el.canvas.height !== h) {
-        el.canvas.width = w;
-        el.canvas.height = h;
-      }
-    }
-
-    function getCoverTransform(vw, vh, cw, ch) {
-      const scale = Math.max(cw / vw, ch / vh);
-      const drawW = vw * scale;
-      const drawH = vh * scale;
-      const offsetX = (cw - drawW) / 2;
-      const offsetY = (ch - drawH) / 2;
-      return { scale, drawW, drawH, offsetX, offsetY };
-    }
-
-    function drawLiveOverlay(lm, m, tf, mirrorX) {
-      const cw = el.canvas.width, ch = el.canvas.height;
-      const toCanvas = (pt) => {
-        const nx = mirrorX ? (1 - pt.x) : pt.x;
-        return {
-          x: tf.offsetX + nx * tf.drawW,
-          y: tf.offsetY + pt.y * tf.drawH
-        };
-      };
-
+    function buildSimulatedFrame(scenarioIdx, phase01) {
+      const isRight = cfg.hand === 'destra';
+      const nX = cfg.netDir === 'right' ? 1 : -1;
+      const expectedZSign = (isRight ? -1 : 1) * nX;
       const idx = getIndices();
-      const highOk = m.wristHeightRatio >= prefs.minWristHeight;
-      const uprightOk = m.forearmTiltDeg <= prefs.maxForearmTilt;
-      const domArmColor = (highOk && uprightOk) ? '#22c55e' : (highOk ? '#f59e0b' : '#ef4444');
 
-      // 1) Linha horizontal tracejada na altura do ombro (Alvo: Mão acima desta linha)
-      const shYpx = tf.offsetY + m.shMidY * tf.drawH;
+      // Onda suave de preparação 0 -> 1 -> 0
+      const env = Math.sin(phase01 * Math.PI);
+
+      let targetTurnDeg = 0;
+      let targetShoulderRatio = 0;
+      let wristH = 0.25;
+      let uprightDeg = 85;
+      let behindRatio = -0.05;
+      let domWristSideZ = 0.02;
+
+      if (scenarioIdx === 0) { // FH Correto (Sabalenka)
+        targetTurnDeg = 58 * env;
+        targetShoulderRatio = 0.34 * env;
+        wristH = 0.25 + 0.71 * env;       // pico 0.96
+        uprightDeg = 85 - 63 * env;       // pico 22°
+        behindRatio = -0.05 + 0.47 * env; // pico 0.42
+        domWristSideZ = 0.16 * env;
+      } else if (scenarioIdx === 1) { // FH Baixo / Deitado
+        targetTurnDeg = 54 * env;
+        targetShoulderRatio = 0.30 * env;
+        wristH = 0.25 + 0.27 * env;       // pico 0.52 (baixo!)
+        uprightDeg = 68;                  // deitada!
+        behindRatio = -0.05 + 0.30 * env; // pico 0.25
+        domWristSideZ = 0.12 * env;
+      } else if (scenarioIdx === 2) { // Backhand 2 mãos
+        targetTurnDeg = -62 * env;
+        targetShoulderRatio = -0.32 * env;
+        wristH = 0.30 + 0.35 * env;
+        uprightDeg = 45;
+        behindRatio = -0.10;
+        domWristSideZ = -0.22 * env;
+      } else if (scenarioIdx === 3) { // Backhand 1 mão
+        targetTurnDeg = -70 * env;
+        targetShoulderRatio = -0.36 * env;
+        wristH = 0.30 + 0.40 * env;
+        uprightDeg = 35;
+        behindRatio = -0.12;
+        domWristSideZ = -0.26 * env;
+      } else { // Caminhando / Espera
+        targetTurnDeg = 6 * Math.sin(phase01 * Math.PI * 2);
+        targetShoulderRatio = 0.04 * Math.sin(phase01 * Math.PI * 2);
+        wristH = 0.10;
+        uprightDeg = 160;
+        behindRatio = 0.02;
+        domWristSideZ = 0.0;
+      }
+
+      const cx = 0.50, hipY = 0.58, shY = 0.32;
+      const torsoH = hipY - shY; // 0.26
+
+      const lm2D = Array.from({ length: 33 }, () => ({ x: cx, y: hipY, z: 0, visibility: 0.99 }));
+      const lm3D = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: 0.99 }));
+
+      // Quadris 2D e 3D
+      lm2D[24] = { x: cx - 0.04, y: hipY, z: 0, visibility: 0.99 };
+      lm2D[23] = { x: cx + 0.04, y: hipY, z: 0, visibility: 0.99 };
+      lm3D[24] = { x: -0.1, y: 0, z: 0, visibility: 0.99 };
+      lm3D[23] = { x: 0.1, y: 0, z: 0, visibility: 0.99 };
+
+      // Ombros 2D (respeita lock 1 exato)
+      const halfShDx = (targetShoulderRatio * torsoH) / 2;
+      lm2D[idx.nonSh] = { x: cx + nX * halfShDx, y: shY, z: 0, visibility: 0.99 };
+      lm2D[idx.domSh] = { x: cx - nX * halfShDx, y: shY, z: 0, visibility: 0.99 };
+
+      // Ombros 3D (constrói normal de tórax exata para atingir targetTurnDeg)
+      const rad = (targetTurnDeg * Math.PI) / 180;
+      const desiredF = { x: Math.cos(rad) * nX, y: 0, z: Math.sin(rad) * expectedZSign };
+      // cross(up=(0,-1,0), lToR) = (-lToR.z, 0, lToR.x)
+      const lToRW = { x: desiredF.z * 0.36, y: 0, z: -desiredF.x * 0.36 };
+      lm3D[12] = { x: lToRW.x / 2, y: -0.45, z: lToRW.z / 2, visibility: 0.99 };
+      lm3D[11] = { x: -lToRW.x / 2, y: -0.45, z: -lToRW.z / 2, visibility: 0.99 };
+
+      // Punho e cotovelo dominantes 2D
+      const domWrX = cx - nX * behindRatio * torsoH;
+      const domWrY = hipY - wristH * torsoH;
+      const upRad = (Math.min(170, uprightDeg) * Math.PI) / 180;
+      const fLen = 0.12;
+      const domElX = domWrX + nX * Math.sin(upRad) * fLen;
+      const domElY = domWrY + Math.cos(upRad) * fLen;
+
+      lm2D[idx.domWr] = { x: domWrX, y: domWrY, z: 0, visibility: 0.99 };
+      lm2D[idx.domEl] = { x: domElX, y: domElY, z: 0, visibility: 0.99 };
+      lm3D[idx.domWr] = { x: 0, y: -0.35, z: domWristSideZ * expectedZSign, visibility: 0.99 };
+
+      // Braço não dominante
+      lm2D[idx.nonEl] = { x: lm2D[idx.nonSh].x + nX * 0.08, y: shY + 0.02, z: 0, visibility: 0.99 };
+      lm2D[idx.nonWr] = { x: lm2D[idx.nonSh].x + nX * 0.16, y: shY + 0.03, z: 0, visibility: 0.99 };
+      lm3D[idx.nonWr] = { x: lm3D[idx.nonSh].x + nX * 0.25, y: lm3D[idx.nonSh].y + 0.03, z: 0.1, visibility: 0.99 };
+
+      // Pernas
+      lm2D[idx.domKnee] = { x: cx - nX * 0.04, y: 0.74, z: 0, visibility: 0.99 };
+      lm2D[idx.nonKnee] = { x: cx + nX * 0.05, y: 0.74, z: 0, visibility: 0.99 };
+      lm2D[idx.domAnk] = { x: cx - nX * 0.06, y: 0.89, z: 0, visibility: 0.99 };
+      lm2D[idx.nonAnk] = { x: cx + nX * 0.07, y: 0.89, z: 0, visibility: 0.99 };
+
+      // Cabeça (nariz 0)
+      lm2D[0] = { x: cx, y: shY - 0.10, z: 0, visibility: 0.99 };
+
+      return { lm2D, lm3D };
+    }
+
+    /*************************************************************************
+     * RENDERIZAÇÃO DO ESQUELETO & LINHA VERTICAL
+     *************************************************************************/
+    function drawSkeleton(lm, evalRes, w, h) {
+      const px = (p) => ({ x: p.x * w, y: p.y * h });
+      const idx = getIndices();
+
+      // Linha vertical tracejada do quadril
+      const hipMidX = ((lm[23].x + lm[24].x) / 2) * w;
       ctx.save();
-      ctx.strokeStyle = highOk ? 'rgba(34, 197, 94, 0.85)' : 'rgba(245, 158, 11, 0.85)';
-      ctx.lineWidth = Math.max(2, cw * 0.004);
-      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 7]);
       ctx.beginPath();
-      ctx.moveTo(cw * 0.06, shYpx);
-      ctx.lineTo(cw * 0.94, shYpx);
+      ctx.moveTo(hipMidX, h * 0.08);
+      ctx.lineTo(hipMidX, h * 0.92);
       ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = highOk ? '#4ade80' : '#fbbf24';
-      ctx.font = `800 ${Math.max(11, Math.round(cw * 0.025))}px Inter, sans-serif`;
-      ctx.fillText('MÃO ACIMA DESTA LINHA', cw * 0.07, Math.max(70, shYpx - 8));
       ctx.restore();
 
-      // Conexões do esqueleto
-      const drawBone = (iA, iB, color, widthMult = 1) => {
-        const a = lm[iA], b = lm[iB];
+      const drawSeg = (a, b, col, lw = 5) => {
         if (!isVis(a) || !isVis(b)) return;
-        const pa = toCanvas(a), pb = toCanvas(b);
+        const pa = px(a), pb = px(b);
         ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = Math.max(4, cw * 0.009) * widthMult;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(pa.x, pa.y);
@@ -1019,388 +933,315 @@
         ctx.restore();
       };
 
+      const st = rt.state;
+      const domColor = st === 'BACKHAND_BLOQUEADO' ? '#3b82f6'
+                     : st === 'FH_OK' ? '#10b981'
+                     : st === 'FH_CORRIGIR' ? '#f43f5e'
+                     : st === 'FH_UNIT_TURN' ? '#f59e0b'
+                     : '#94a3b8';
+
       // Tronco e pernas
-      drawBone(11, 12, '#38bdf8');
-      drawBone(23, 24, '#38bdf8');
-      drawBone(11, 23, 'rgba(255,255,255,0.65)', 0.8);
-      drawBone(12, 24, 'rgba(255,255,255,0.65)', 0.8);
-      drawBone(24, 26, 'rgba(255,255,255,0.65)', 0.85);
-      drawBone(26, 28, 'rgba(255,255,255,0.65)', 0.85);
-      drawBone(23, 25, 'rgba(255,255,255,0.65)', 0.85);
-      drawBone(25, 27, 'rgba(255,255,255,0.65)', 0.85);
+      drawSeg(lm[11], lm[12], '#22d3ee', 6);
+      drawSeg(lm[23], lm[24], '#38bdf8', 5);
+      drawSeg(lm[11], lm[23], '#64748b', 4);
+      drawSeg(lm[12], lm[24], '#64748b', 4);
+      drawSeg(lm[idx.domHip], lm[idx.domKnee], '#64748b', 5);
+      drawSeg(lm[idx.domKnee], lm[idx.domAnk], '#64748b', 5);
+      drawSeg(lm[idx.nonHip], lm[idx.nonKnee], '#64748b', 5);
+      drawSeg(lm[idx.nonKnee], lm[idx.nonAnk], '#64748b', 5);
 
       // Braço não dominante
-      const freeColor = (m.nonDomElbowDeg === null || m.nonDomElbowDeg >= 135) ? '#a3e635' : '#f59e0b';
-      drawBone(idx.freeSh, idx.freeEl, freeColor);
-      drawBone(idx.freeEl, idx.freeWr, freeColor);
+      drawSeg(lm[idx.nonSh], lm[idx.nonEl], '#94a3b8', 5);
+      drawSeg(lm[idx.nonEl], lm[idx.nonWr], '#94a3b8', 5);
 
-      // Braço dominante (destaque dinâmico)
-      drawBone(idx.domSh, idx.domEl, domArmColor, 1.2);
-      drawBone(idx.domEl, idx.domWr, domArmColor, 1.35);
+      // Braço dominante
+      drawSeg(lm[idx.domSh], lm[idx.domEl], domColor, 7);
+      drawSeg(lm[idx.domEl], lm[idx.domWr], domColor, 8);
 
-      // Articulações do braço dominante
-      [idx.domSh, idx.domEl, idx.domWr].forEach(i => {
-        if (!isVis(lm[i])) return;
-        const p = toCanvas(lm[i]);
+      // Cabeça
+      const ph = px(lm[0]);
+      ctx.save();
+      ctx.fillStyle = '#0b1120';
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(ph.x, ph.y, Math.max(12, w * 0.036), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Referência vertical do antebraço quando em FH
+      if (st === 'FH_UNIT_TURN' || st === 'FH_OK' || st === 'FH_CORRIGIR') {
+        const pe = px(lm[idx.domEl]);
         ctx.save();
-        ctx.fillStyle = domArmColor;
-        ctx.strokeStyle = '#070d10';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, Math.max(6, cw * 0.015), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(pe.x, pe.y);
+        ctx.lineTo(pe.x, pe.y - h * 0.20);
         ctx.stroke();
-        ctx.restore();
-      });
-
-      // Badge flutuante ao lado do punho dominante
-      if (isVis(m.domWr)) {
-        const pw = toCanvas(m.domWr);
-        const label = !highOk ? '↑ SUBA A MÃO' : (!uprightOk ? 'EM PÉ!' : 'ALTA ✓');
-        const bg = !highOk ? '#ef4444' : (!uprightOk ? '#f59e0b' : '#22c55e');
-        const fg = !highOk ? '#ffffff' : '#052e16';
-        const bx = Math.max(12, Math.min(cw - 140, pw.x - 62));
-        const by = Math.max(66, pw.y - 46);
-        ctx.save();
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, 128, 30, 999);
-        ctx.fill();
-        ctx.fillStyle = fg;
-        ctx.font = `900 ${Math.max(12, Math.round(cw * 0.028))}px Inter, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(label, bx + 64, by + 20);
         ctx.restore();
       }
     }
 
     /*************************************************************************
-     * LOOP PRINCIPAL (CÂMERA / GALERIA / SIMULAÇÃO RÁPIDA)
+     * MEDIAPIPE POSE LANDMARKER
      *************************************************************************/
-    function mainLoop(now) {
+    async function ensureMediaPipe() {
+      if (rt.poseLandmarker) return true;
+      el.loadingOverlay.classList.remove('hidden');
+      el.btnCloseLoading.classList.add('hidden');
+      el.loadingTitle.textContent = `Carregando IA (${cfg.model.toUpperCase()})...`;
+      el.loadingMsg.textContent = 'Baixando modelo MediaPipe Pose Landmarker (1ª vez).';
+
+      try {
+        const { FilesetResolver, PoseLandmarker } = await import(TASKS_CDN);
+        const fileset = await FilesetResolver.forVisionTasks(WASM_CDN);
+        try {
+          rt.poseLandmarker = await PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: MODEL_URLS[cfg.model], delegate: 'GPU' },
+            runningMode: 'VIDEO', numPoses: 1,
+            minPoseDetectionConfidence: 0.6, minPosePresenceConfidence: 0.6, minTrackingConfidence: 0.6
+          });
+        } catch (_) {
+          rt.poseLandmarker = await PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: MODEL_URLS[cfg.model], delegate: 'CPU' },
+            runningMode: 'VIDEO', numPoses: 1,
+            minPoseDetectionConfidence: 0.6, minPosePresenceConfidence: 0.6, minTrackingConfidence: 0.6
+          });
+        }
+        el.loadingOverlay.classList.add('hidden');
+        return true;
+      } catch (err) {
+        el.loadingTitle.textContent = 'Erro ao carregar MediaPipe';
+        el.loadingMsg.textContent = 'Verifique a conexão e tente novamente ou use o modo SIMULAR.';
+        el.btnCloseLoading.classList.remove('hidden');
+        return false;
+      }
+    }
+
+    function stopSources() {
+      if (rt.stream) { rt.stream.getTracks().forEach(t => t.stop()); rt.stream = null; }
+      if (rt.videoUrl) { URL.revokeObjectURL(rt.videoUrl); rt.videoUrl = null; }
+      el.video.srcObject = null;
+      el.video.src = '';
+      el.galleryBar.classList.add('hidden');
+      rt.sm2D = null;
+      rt.sm3D = null;
+      rt.lastVideoTime = -1;
+    }
+
+    /*************************************************************************
+     * LOOP PRINCIPAL
+     *************************************************************************/
+    function resizeCanvas() {
+      const wrap = el.canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(240, Math.round(wrap.width * dpr));
+      const h = Math.max(240, Math.round(wrap.height * dpr));
+      if (el.canvas.width !== w || el.canvas.height !== h) {
+        el.canvas.width = w;
+        el.canvas.height = h;
+      }
+    }
+
+    function loop(now) {
       resizeCanvas();
-      const cw = el.canvas.width, ch = el.canvas.height;
+      const w = el.canvas.width, h = el.canvas.height;
 
-      // Atualiza barra de cooldown
-      const elapsed = now - runtime.lastAlertTs;
-      const pct = runtime.lastAlertTs === 0 ? 100 : Math.min(100, (elapsed / prefs.cooldownMs) * 100);
-      el.cooldownBar.style.width = `${pct}%`;
-
-      // Esconde banner após 2 segundos
-      if (runtime.bannerUntil && now > runtime.bannerUntil) {
-        el.feedbackBanner.classList.add('hidden');
-        runtime.bannerUntil = 0;
+      // FPS
+      rt.fpsFrames++;
+      if (now - rt.fpsLastTs >= 1000) {
+        rt.currentFps = rt.fpsFrames;
+        rt.fpsFrames = 0;
+        rt.fpsLastTs = now;
+        el.fpsPill.textContent = `${rt.currentFps} FPS`;
       }
 
-      if (runtime.sourceMode === 'sim') {
-        renderQuickSimulation(now, cw, ch);
-      } else if ((runtime.sourceMode === 'camera' || runtime.sourceMode === 'gallery') && el.video.readyState >= 2) {
-        const vw = el.video.videoWidth || 640;
-        const vh = el.video.videoHeight || 480;
-        const tf = getCoverTransform(vw, vh, cw, ch);
-        const mirrorX = runtime.sourceMode === 'camera' && runtime.facingMode === 'user';
+      if (rt.mode === 'sim') {
+        ctx.fillStyle = '#070d18';
+        ctx.fillRect(0, 0, w, h);
+        // Linha de quadra
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.90); ctx.lineTo(w * 0.94, h * 0.90); ctx.stroke();
 
-        // Desenha vídeo de fundo
+        const phase01 = ((now - rt.simStartTs) / 2600) % 1;
+        const { lm2D, lm3D } = buildSimulatedFrame(rt.simScenario, phase01);
+        const ev = evaluatePoseFrame(lm2D, lm3D, now);
+        drawSkeleton(lm2D, ev, w, h);
+      } else if (el.video.readyState >= 2) {
+        const vw = el.video.videoWidth || 640, vh = el.video.videoHeight || 480;
+        const scale = Math.max(w / vw, h / vh);
+        const dw = vw * scale, dh = vh * scale;
+        const ox = (w - dw) / 2, oy = (h - dh) / 2;
+
         ctx.save();
-        if (mirrorX) {
-          ctx.translate(cw, 0);
-          ctx.scale(-1, 1);
-        }
-        ctx.drawImage(el.video, tf.offsetX, tf.offsetY, tf.drawW, tf.drawH);
+        if (cfg.mirrorVideo) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(el.video, ox, oy, dw, dh);
         ctx.restore();
 
-        // Atualiza barra de busca da galeria
-        if (runtime.sourceMode === 'gallery' && el.video.duration) {
+        if (rt.mode === 'video' && el.video.duration) {
           el.gallerySeek.value = (el.video.currentTime / el.video.duration) * 100;
           const s = Math.floor(el.video.currentTime);
           el.galleryTime.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
         }
 
-        // Executa MediaPipe com timestamp estritamente crescente
-        if (!runtime.paused && runtime.poseLandmarker) {
-          const vt = el.video.currentTime;
-          if (vt !== runtime.lastVideoTime) {
-            runtime.lastVideoTime = vt;
-            const tsMs = Math.max(now, runtime.lastTimestampMs + 1);
-            runtime.lastTimestampMs = tsMs;
-            try {
-              const res = runtime.poseLandmarker.detectForVideo(el.video, tsMs);
-              if (res?.landmarks?.length) {
-                const lm = smoothLandmarks(res.landmarks[0]);
-                const m = computeMetrics(lm);
-                updateFramingPill(m.framed);
-                stepStateMachine(m, now);
-                drawLiveOverlay(lm, m, tf, mirrorX);
-              } else {
-                updateFramingPill(false);
-              }
-            } catch (_) {}
-          }
+        if (rt.poseLandmarker && el.video.currentTime !== rt.lastVideoTime) {
+          rt.lastVideoTime = el.video.currentTime;
+          const tsMs = Math.max(now, rt.lastTsMs + 1);
+          rt.lastTsMs = tsMs;
+          try {
+            const res = rt.poseLandmarker.detectForVideo(el.video, tsMs);
+            if (res?.landmarks?.length && res?.worldLandmarks?.length) {
+              let raw2D = res.landmarks[0];
+              if (cfg.mirrorVideo) raw2D = raw2D.map(p => ({ ...p, x: 1 - p.x }));
+              rt.sm2D = emaSmooth(rt.sm2D, raw2D, 0.45);
+              rt.sm3D = emaSmooth(rt.sm3D, res.worldLandmarks[0], 0.45);
+              const ev = evaluatePoseFrame(rt.sm2D, rt.sm3D, now);
+              drawSkeleton(rt.sm2D, ev, w, h);
+            }
+          } catch (_) {}
         }
       }
 
-      runtime.rafId = requestAnimationFrame(mainLoop);
-    }
-
-    function updateFramingPill(framed) {
-      if (framed) {
-        el.framingPill.textContent = 'Corpo OK';
-        el.framingPill.className = 'px-3 py-1.5 rounded-full text-xs font-black tracking-wide bg-emerald-500 text-[#052e16] shadow-lg whitespace-nowrap';
-      } else {
-        el.framingPill.textContent = 'Afaste um pouco';
-        el.framingPill.className = 'px-3 py-1.5 rounded-full text-xs font-black tracking-wide bg-amber-500 text-[#1b1200] shadow-lg whitespace-nowrap';
-      }
+      requestAnimationFrame(loop);
     }
 
     /*************************************************************************
-     * SIMULAÇÃO RÁPIDA (TESTAR SONS SEM CÂMERA — 2 MOVIMENTOS)
+     * SINCRONIZAÇÃO DE UI & EVENTOS
      *************************************************************************/
-    function renderQuickSimulation(now, cw, ch) {
-      ctx.fillStyle = '#070d10';
-      ctx.fillRect(0, 0, cw, ch);
+    function syncUI() {
+      el.modelPill.textContent = cfg.model.toUpperCase();
+      el.netArrowPill.textContent = cfg.netDir === 'right' ? 'REDE →' : '← REDE';
+      document.getElementById('btnSoundMode').textContent = SOUND_LABELS[cfg.soundMode];
 
-      const t = (now - runtime.simStartTs) / 1000;
-      const isSecondShot = t >= 2.2;
-      const localT = isSecondShot ? (t - 2.2) : t;
+      const isRight = cfg.hand === 'destra';
+      const nonDomSide = (isRight && cfg.netDir === 'left') || (!isRight && cfg.netDir === 'right');
+      el.nonDomSideTip.classList.toggle('hidden', !nonDomSide);
 
-      // Encerra após os 2 movimentos (~4.8s)
-      if (t > 4.8) {
-        runtime.simStartTs = now;
-        runtime.lastAlertTs = 0;
-        return;
-      }
+      const actCls = 'touch-btn flex-1 rounded-xl text-[11px] font-extrabold bg-cyan-500 text-[#042f2e]';
+      const offCls = 'touch-btn flex-1 rounded-xl text-[11px] font-bold text-slate-400';
+      document.getElementById('btnNetLeft').className = cfg.netDir === 'left' ? actCls : offCls;
+      document.getElementById('btnNetRight').className = cfg.netDir === 'right' ? actCls : offCls;
+      document.getElementById('btnHandRight').className = cfg.hand === 'destra' ? actCls : offCls;
+      document.getElementById('btnHandLeft').className = cfg.hand === 'canhota' ? actCls : offCls;
 
-      const cx = cw * 0.5, cy = ch * 0.52;
-      const scale = Math.min(cw, ch) * 0.42;
-      const isGood = !isSecondShot;
+      // Gauge tick
+      const tickPct = ((cfg.fhTurnMinDeg + 90) / 180) * 100;
+      el.fhTickMark.style.left = `${tickPct}%`;
+      el.fhTickText.textContent = `+${cfg.fhTurnMinDeg}° FH`;
+      el.neutralZoneBar.style.width = `${tickPct - 38.9}%`;
+      el.fhZoneBar.style.width = `${100 - tickPct}%`;
 
-      // Desenho simples da linha de ombro e esqueleto
-      const shY = cy - scale * 0.25;
-      ctx.save();
-      ctx.strokeStyle = isGood ? '#22c55e' : '#f59e0b';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([10, 8]);
-      ctx.beginPath();
-      ctx.moveTo(cw * 0.1, shY);
-      ctx.lineTo(cw * 0.9, shY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `800 ${Math.round(cw * 0.032)}px Inter, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText(isGood ? 'Demo 1: Movimento CORRETO' : 'Demo 2: Mão BAIXA (alerta)', cx, ch * 0.20);
-      ctx.restore();
+      // Refs nos tiles
+      el.refShoulder.textContent = `≥${cfg.fhShoulderMinRatio.toFixed(2)}`;
+      el.refHeight.textContent = `≥${cfg.minWristHeight.toFixed(2)}`;
+      el.refUpright.textContent = `≤${cfg.maxUprightDeg}°`;
+      el.refBehind.textContent = `≥${cfg.minBehindRatio.toFixed(2)}`;
 
-      const wrY = isGood ? shY - scale * 0.05 : cy + scale * 0.22;
-      const wrX = cx - scale * 0.58;
-      const elX = cx - scale * 0.46;
-      const elY = isGood ? shY + scale * 0.28 : cy + scale * 0.05;
+      // Sliders
+      document.getElementById('slFhTurn').value = cfg.fhTurnMinDeg;
+      document.getElementById('lblFhTurn').textContent = `${cfg.fhTurnMinDeg}°`;
+      document.getElementById('slShRatio').value = cfg.fhShoulderMinRatio;
+      document.getElementById('lblShRatio').textContent = cfg.fhShoulderMinRatio.toFixed(2);
+      document.getElementById('slDebounce').value = cfg.debounceMs;
+      document.getElementById('lblDebounce').textContent = `${cfg.debounceMs}ms`;
+      document.getElementById('slBhBlock').value = cfg.backhandBlockMs;
+      document.getElementById('lblBhBlock').textContent = `${cfg.backhandBlockMs}ms`;
+      document.getElementById('slMinH').value = cfg.minWristHeight;
+      document.getElementById('lblMinH').textContent = cfg.minWristHeight.toFixed(2);
+      document.getElementById('slMaxUp').value = cfg.maxUprightDeg;
+      document.getElementById('lblMaxUp').textContent = `${cfg.maxUprightDeg}°`;
+      document.getElementById('slMinBehind').value = cfg.minBehindRatio;
+      document.getElementById('lblMinBehind').textContent = cfg.minBehindRatio.toFixed(2);
+      document.getElementById('slCooldown').value = cfg.cooldownSec;
+      document.getElementById('lblCooldown').textContent = `${cfg.cooldownSec.toFixed(1)}s`;
+      document.getElementById('chkMirrorVideo').checked = cfg.mirrorVideo;
 
-      const drawSeg = (x1, y1, x2, y2, c) => {
-        ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 10; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
-      };
-      // Tronco
-      drawSeg(cx - scale * 0.2, shY, cx + scale * 0.2, shY, '#38bdf8');
-      drawSeg(cx - scale * 0.16, cy + scale * 0.25, cx + scale * 0.16, cy + scale * 0.25, '#38bdf8');
-      drawSeg(cx - scale * 0.2, shY, cx - scale * 0.16, cy + scale * 0.25, '#94a3b8');
-      drawSeg(cx + scale * 0.2, shY, cx + scale * 0.16, cy + scale * 0.25, '#94a3b8');
-      // Braço esquerdo estendido
-      drawSeg(cx + scale * 0.2, shY, cx + scale * 0.65, shY + scale * 0.06, '#a3e635');
-      // Braço direito dominante
-      const colR = isGood ? '#22c55e' : '#ef4444';
-      drawSeg(cx - scale * 0.2, shY, elX, elY, colR);
-      drawSeg(elX, elY, wrX, wrY, colR);
-
-      updateFramingPill(true);
-
-      // Dispara avaliação uma vez em cada demonstração
-      if (localT > 0.7 && localT < 0.9 && (now - runtime.lastAlertTs) > 1600) {
-        if (isGood) {
-          recordAndDisplayFeedback(true, 'ALTA E EM PÉ!', 'Demo 1: movimento correto', 'Boa! Alta e em pé!');
-        } else {
-          recordAndDisplayFeedback(false, 'SUBA A MÃO!', 'Demo 2: mão abaixo do ombro', 'Mão mais alta!');
-        }
-      }
+      document.getElementById('btnModelFull').className = cfg.model === 'full'
+        ? 'touch-btn rounded-xl font-extrabold text-xs border bg-cyan-500 text-[#042f2e] border-cyan-300'
+        : 'touch-btn rounded-xl font-bold text-xs border bg-[#172033] text-slate-300 border-[#263248]';
+      document.getElementById('btnModelLite').className = cfg.model === 'lite'
+        ? 'touch-btn rounded-xl font-extrabold text-xs border bg-cyan-500 text-[#042f2e] border-cyan-300'
+        : 'touch-btn rounded-xl font-bold text-xs border bg-[#172033] text-slate-300 border-[#263248]';
     }
 
-    /*************************************************************************
-     * FLUXO DE INÍCIO / PARADA DE CÂMERA E GALERIA
-     *************************************************************************/
-    function stopAllSources() {
-      if (runtime.stream) {
-        runtime.stream.getTracks().forEach(t => t.stop());
-        runtime.stream = null;
-      }
-      if (runtime.galleryUrl) {
-        URL.revokeObjectURL(runtime.galleryUrl);
-        runtime.galleryUrl = null;
-      }
-      el.video.srcObject = null;
-      el.video.src = '';
-      el.galleryBar.classList.add('hidden');
-      runtime.smoothed = null;
-      runtime.motionState = 'ESPERA';
-      runtime.awayFrames = 0;
-      runtime.lastVideoTime = -1;
-    }
-
-    async function startCameraMode(delegate = 'GPU') {
+    // Toggles principais
+    document.getElementById('btnNetLeft').addEventListener('click', () => { cfg.netDir = 'left'; saveCfg(); syncUI(); });
+    document.getElementById('btnNetRight').addEventListener('click', () => { cfg.netDir = 'right'; saveCfg(); syncUI(); });
+    document.getElementById('btnHandRight').addEventListener('click', () => { cfg.hand = 'destra'; saveCfg(); syncUI(); });
+    document.getElementById('btnHandLeft').addEventListener('click', () => { cfg.hand = 'canhota'; saveCfg(); syncUI(); });
+    document.getElementById('btnSoundMode').addEventListener('click', () => {
       unlockAudio();
-      stopAllSources();
-      runtime.sourceMode = 'camera';
-      el.startScreen.classList.add('hidden');
-      el.hudOverlay.classList.remove('hidden');
-      el.btnFlipCamera.classList.remove('hidden');
+      cfg.soundMode = SOUND_ORDER[(SOUND_ORDER.indexOf(cfg.soundMode) + 1) % SOUND_ORDER.length];
+      saveCfg(); syncUI();
+    });
 
-      const aiOk = await loadPoseLandmarker(delegate);
-      if (!aiOk) return;
+    // Cenários do simulador
+    document.querySelectorAll('.sc-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        unlockAudio();
+        rt.simScenario = parseInt(btn.dataset.sc, 10);
+        rt.simStartTs = performance.now();
+        rt.state = 'ESPERA';
+        rt.evaluatedThisSwing = false;
+        rt.bhLoggedThisEpisode = false;
+        document.querySelectorAll('.sc-btn').forEach(b => {
+          const active = b === btn;
+          b.className = `sc-btn touch-btn flex-1 min-w-[115px] px-2.5 py-2 rounded-xl text-[11px] border ${active ? 'font-extrabold bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'font-bold bg-[#172033] border-[#263248] text-slate-300'}`;
+        });
+      });
+    });
 
+    // Botões de modo
+    document.getElementById('btnToggleSim').addEventListener('click', () => {
+      unlockAudio();
+      stopSources();
+      rt.mode = 'sim';
+      el.simBar.classList.remove('hidden');
+      rt.simStartTs = performance.now();
+    });
+
+    document.getElementById('btnStartCam').addEventListener('click', async () => {
+      unlockAudio();
+      stopSources();
+      rt.mode = 'camera';
+      el.simBar.classList.add('hidden');
+      const ok = await ensureMediaPipe();
+      if (!ok) return;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: runtime.facingMode,
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            frameRate: { ideal: 30 }
-          },
+        rt.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
-        runtime.stream = stream;
-        el.video.srcObject = stream;
-        el.video.loop = false;
+        el.video.srcObject = rt.stream;
         await el.video.play();
-        requestWakeLock();
-      } catch (err) {
-        console.error(err);
-        el.loadingOverlay.classList.remove('hidden');
-        el.loadingSpinner.classList.add('hidden');
-        el.loadingTitle.textContent = 'Sem acesso à câmera';
-        el.loadingMsg.textContent = 'Autorize o uso da câmera nas permissões do navegador ou use "Testar com Vídeo da Galeria".';
-        el.loadingActions.classList.remove('hidden');
-        document.getElementById('btnUseCPU').classList.add('hidden');
+      } catch (_) {
+        pushLog('Câmera negada — voltando ao simulador', 'text-amber-400');
+        rt.mode = 'sim';
+        el.simBar.classList.remove('hidden');
       }
-    }
+    });
 
-    async function startGalleryMode(file, delegate = 'GPU') {
+    document.getElementById('videoFileInput').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
       unlockAudio();
-      stopAllSources();
-      runtime.sourceMode = 'gallery';
-      runtime.galleryUrl = URL.createObjectURL(file);
-      el.startScreen.classList.add('hidden');
-      el.hudOverlay.classList.remove('hidden');
-      el.btnFlipCamera.classList.add('hidden');
+      stopSources();
+      rt.mode = 'video';
+      el.simBar.classList.add('hidden');
       el.galleryBar.classList.remove('hidden');
-
-      const aiOk = await loadPoseLandmarker(delegate);
-      if (!aiOk) return;
-
-      el.video.src = runtime.galleryUrl;
+      const ok = await ensureMediaPipe();
+      if (!ok) return;
+      rt.videoUrl = URL.createObjectURL(f);
+      el.video.src = rt.videoUrl;
       el.video.loop = true;
-      el.video.muted = true;
       await el.video.play();
-      requestWakeLock();
-    }
-
-    function startQuickSimMode() {
-      unlockAudio();
-      stopAllSources();
-      runtime.sourceMode = 'sim';
-      runtime.simStartTs = performance.now();
-      runtime.lastAlertTs = 0;
-      el.startScreen.classList.add('hidden');
-      el.hudOverlay.classList.remove('hidden');
-      el.btnFlipCamera.classList.add('hidden');
-      requestWakeLock();
-    }
-
-    /*************************************************************************
-     * SINCRONIZAÇÃO DAS CONFIGURAÇÕES
-     *************************************************************************/
-    function syncSettingsUI() {
-      el.btnSoundMode.textContent = SOUND_LABELS[prefs.soundMode];
-
-      document.querySelectorAll('.hand-btn').forEach(b => {
-        const active = b.dataset.hand === prefs.handedness;
-        b.className = `hand-btn py-3 rounded-xl font-extrabold text-sm border ${active ? 'bg-lime-400 text-[#071704] border-lime-300' : 'border-[#2c4654] bg-[#16242c] text-white'}`;
-      });
-      document.querySelectorAll('.alert-btn').forEach(b => {
-        const active = b.dataset.alert === prefs.alertMode;
-        b.className = `alert-btn py-3 px-2 rounded-xl font-bold text-xs border ${active ? 'bg-lime-400 text-[#071704] border-lime-300' : 'border-[#2c4654] bg-[#16242c] text-white'}`;
-      });
-      document.querySelectorAll('.diff-btn').forEach(b => {
-        const active = b.dataset.diff === prefs.difficulty;
-        b.className = `diff-btn py-3 px-1.5 rounded-xl font-bold text-xs border ${active ? 'bg-lime-400 text-[#071704] border-lime-300' : 'border-[#2c4654] bg-[#16242c] text-white'}`;
-      });
-      document.querySelectorAll('.model-btn').forEach(b => {
-        const active = b.dataset.model === prefs.modelVariant;
-        b.className = `model-btn py-3 px-2 rounded-xl font-bold text-xs border ${active ? 'bg-lime-400 text-[#071704] border-lime-300' : 'border-[#2c4654] bg-[#16242c] text-white'}`;
-      });
-
-      document.getElementById('slMinHeight').value = prefs.minWristHeight;
-      document.getElementById('lblMinHeight').textContent = prefs.minWristHeight.toFixed(2);
-      document.getElementById('slMaxTilt').value = prefs.maxForearmTilt;
-      document.getElementById('lblMaxTilt').textContent = `${prefs.maxForearmTilt}°`;
-      document.getElementById('slCooldown').value = prefs.cooldownMs;
-      document.getElementById('lblCooldown').textContent = `${(prefs.cooldownMs / 1000).toFixed(1)}s`;
-      document.getElementById('slVolume').value = prefs.volume;
-      document.getElementById('lblVolume').textContent = `${Math.round(prefs.volume * 100)}%`;
-    }
-
-    /*************************************************************************
-     * EVENTOS DE INTERFACE
-     *************************************************************************/
-    document.getElementById('btnStartCamera').addEventListener('click', () => startCameraMode('GPU'));
-    document.getElementById('galleryInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (file) startGalleryMode(file, 'GPU');
       e.target.value = '';
     });
-    document.getElementById('btnQuickSim').addEventListener('click', startQuickSimMode);
 
-    document.getElementById('btnUseCPU').addEventListener('click', () => {
-      if (runtime.sourceMode === 'camera') startCameraMode('CPU');
-      else if (runtime.sourceMode === 'gallery' && runtime.galleryUrl) {
-        loadPoseLandmarker('CPU');
-      }
-    });
-    document.getElementById('btnLoadingBack').addEventListener('click', () => {
-      el.loadingOverlay.classList.add('hidden');
-      stopAllSources();
-      releaseWakeLock();
-      runtime.sourceMode = 'none';
-      el.hudOverlay.classList.add('hidden');
-      el.startScreen.classList.remove('hidden');
-    });
-
-    el.btnSoundMode.addEventListener('click', () => {
-      unlockAudio();
-      const idx = (SOUND_MODES.indexOf(prefs.soundMode) + 1) % SOUND_MODES.length;
-      prefs.soundMode = SOUND_MODES[idx];
-      savePrefs();
-      syncSettingsUI();
-    });
-
-    el.btnFlipCamera.addEventListener('click', () => {
-      runtime.facingMode = runtime.facingMode === 'environment' ? 'user' : 'environment';
-      if (runtime.sourceMode === 'camera') startCameraMode(runtime.delegate);
-    });
-
-    document.getElementById('btnTestSoundBottom').addEventListener('click', () => {
-      unlockAudio();
-      triggerAudio(false, 'Mão mais alta!', true);
-    });
-
-    el.btnPauseMonitor.addEventListener('click', () => {
-      runtime.paused = !runtime.paused;
-      el.btnPauseMonitor.textContent = runtime.paused ? 'Retomar' : 'Pausar';
-      if (runtime.sourceMode === 'gallery') {
-        if (runtime.paused) el.video.pause();
-        else el.video.play();
-      }
-    });
-
-    // Controles de vídeo da galeria
     el.btnGalleryPlay.addEventListener('click', () => {
       if (el.video.paused) { el.video.play(); el.btnGalleryPlay.textContent = 'Pausar'; }
       else { el.video.pause(); el.btnGalleryPlay.textContent = 'Play'; }
@@ -1408,74 +1249,55 @@
     el.gallerySeek.addEventListener('input', () => {
       if (el.video.duration) el.video.currentTime = (el.gallerySeek.value / 100) * el.video.duration;
     });
-
-    // Gaveta de configurações
-    document.getElementById('btnOpenSettings').addEventListener('click', () => el.settingsBackdrop.classList.remove('hidden'));
-    document.getElementById('btnCloseSettings').addEventListener('click', () => el.settingsBackdrop.classList.add('hidden'));
-    el.settingsBackdrop.addEventListener('click', (e) => {
-      if (e.target === el.settingsBackdrop) el.settingsBackdrop.classList.add('hidden');
+    document.getElementById('btnCloseLoading').addEventListener('click', () => {
+      el.loadingOverlay.classList.add('hidden');
+      rt.mode = 'sim';
+      el.simBar.classList.remove('hidden');
     });
 
-    document.querySelectorAll('.hand-btn').forEach(b => b.addEventListener('click', () => {
-      prefs.handedness = b.dataset.hand; savePrefs(); syncSettingsUI();
-    }));
-    document.querySelectorAll('.alert-btn').forEach(b => b.addEventListener('click', () => {
-      prefs.alertMode = b.dataset.alert; savePrefs(); syncSettingsUI();
-    }));
-    document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => {
-      prefs.difficulty = b.dataset.diff;
-      prefs.minWristHeight = DIFF_PRESETS[b.dataset.diff].minWristHeight;
-      prefs.maxForearmTilt = DIFF_PRESETS[b.dataset.diff].maxForearmTilt;
-      savePrefs(); syncSettingsUI();
-    }));
-    document.querySelectorAll('.model-btn').forEach(b => b.addEventListener('click', async () => {
-      if (prefs.modelVariant === b.dataset.model) return;
-      prefs.modelVariant = b.dataset.model;
-      savePrefs(); syncSettingsUI();
-      if (runtime.sourceMode === 'camera' || runtime.sourceMode === 'gallery') {
-        await loadPoseLandmarker(runtime.delegate);
-      }
-    }));
+    // Calibração Drawer
+    document.getElementById('btnOpenCal').addEventListener('click', () => el.calBackdrop.classList.remove('hidden'));
+    document.getElementById('btnCloseCal').addEventListener('click', () => el.calBackdrop.classList.add('hidden'));
+    el.calBackdrop.addEventListener('click', (e) => { if (e.target === el.calBackdrop) el.calBackdrop.classList.add('hidden'); });
 
-    document.getElementById('slMinHeight').addEventListener('input', (e) => {
-      prefs.minWristHeight = parseFloat(e.target.value); savePrefs(); syncSettingsUI();
-    });
-    document.getElementById('slMaxTilt').addEventListener('input', (e) => {
-      prefs.maxForearmTilt = parseInt(e.target.value, 10); savePrefs(); syncSettingsUI();
-    });
-    document.getElementById('slCooldown').addEventListener('input', (e) => {
-      prefs.cooldownMs = parseInt(e.target.value, 10); savePrefs(); syncSettingsUI();
-    });
-    document.getElementById('slVolume').addEventListener('input', (e) => {
-      prefs.volume = parseFloat(e.target.value); savePrefs(); syncSettingsUI();
-    });
+    const bindNum = (id, key, parseFn) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        cfg[key] = parseFn(e.target.value); saveCfg(); syncUI();
+      });
+    };
+    bindNum('slFhTurn', 'fhTurnMinDeg', v => parseInt(v, 10));
+    bindNum('slShRatio', 'fhShoulderMinRatio', parseFloat);
+    bindNum('slDebounce', 'debounceMs', v => parseInt(v, 10));
+    bindNum('slBhBlock', 'backhandBlockMs', v => parseInt(v, 10));
+    bindNum('slMinH', 'minWristHeight', parseFloat);
+    bindNum('slMaxUp', 'maxUprightDeg', v => parseInt(v, 10));
+    bindNum('slMinBehind', 'minBehindRatio', parseFloat);
+    bindNum('slCooldown', 'cooldownSec', parseFloat);
 
-    document.getElementById('btnTestErrSound').addEventListener('click', () => {
-      unlockAudio(); triggerAudio(false, 'Mão mais alta!', true);
+    document.getElementById('chkMirrorVideo').addEventListener('change', (e) => { cfg.mirrorVideo = e.target.checked; saveCfg(); });
+    document.getElementById('btnModelFull').addEventListener('click', () => {
+      if (cfg.model === 'full') return;
+      cfg.model = 'full'; rt.poseLandmarker = null; saveCfg(); syncUI();
     });
-    document.getElementById('btnTestOkSound').addEventListener('click', () => {
-      unlockAudio(); triggerAudio(true, 'Boa! Alta e em pé!', true);
+    document.getElementById('btnModelLite').addEventListener('click', () => {
+      if (cfg.model === 'lite') return;
+      cfg.model = 'lite'; rt.poseLandmarker = null; saveCfg(); syncUI();
     });
-
-    document.getElementById('btnResetCounters').addEventListener('click', () => {
-      runtime.okCount = 0; runtime.errCount = 0; runtime.history = [];
-      el.okCount.textContent = '0'; el.errCount.textContent = '0';
-      renderHistoryDots();
+    document.getElementById('btnTestAudio').addEventListener('click', () => {
+      unlockAudio(); emitFeedback(true, 'Alta e firme!', true);
+    });
+    document.getElementById('btnResetCfg').addEventListener('click', () => {
+      cfg = { ...DEFAULT_CFG }; saveCfg(); syncUI();
+      pushLog('Calibração restaurada (Sabalenka 12a)', 'text-cyan-300');
+    });
+    document.getElementById('btnClearLog').addEventListener('click', () => {
+      rt.logs = [];
+      el.eventLogList.innerHTML = '<div class="text-slate-500">Aguardando primeiro movimento...</div>';
     });
 
-    document.getElementById('btnBackHome').addEventListener('click', () => {
-      el.settingsBackdrop.classList.add('hidden');
-      stopAllSources();
-      releaseWakeLock();
-      runtime.sourceMode = 'none';
-      el.hudOverlay.classList.add('hidden');
-      el.startScreen.classList.remove('hidden');
-    });
-
-    // Inicialização
     window.addEventListener('load', () => {
-      syncSettingsUI();
-      runtime.rafId = requestAnimationFrame(mainLoop);
+      syncUI();
+      requestAnimationFrame(loop);
     });
   </script>
 </body>
